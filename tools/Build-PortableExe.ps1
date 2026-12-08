@@ -51,7 +51,7 @@ $null = [IO.Directory]::CreateDirectory($stage)
 try {
     $exe = Join-Path $stage 'Prompt_Pilot.exe'
     Invoke-PS2EXE -inputFile (Join-Path $root 'Prompt_Pilot.Wpf.ps1') -outputFile $exe -title 'Prompt Pilot' -description 'Refine coding-agent prompts and preserve your work.' -product 'Prompt Pilot' -company 'Prompt Pilot contributors' -version $product.fileVersion -STA -noConsole -DPIAware -supportOS -x64 -iconFile (Join-Path $root 'assets/prompt-pilot.ico') | Out-Host
-    foreach ($file in @('PromptPilot.Core.ps1', 'PromptPilot.Models.ps1', 'PromptPilot.ModelWindow.ps1', 'Prompt_Pilot.Models.xaml', 'Prompt_Pilot.MainWindow.xaml', 'Start Prompt Pilot.cmd', 'Start-PromptPilot.ps1', 'README.md', 'LICENSE', 'CHANGELOG.md', 'ROADMAP.md')) { Copy-Item -LiteralPath (Join-Path $root $file) -Destination (Join-Path $stage $file) }
+    foreach ($file in @('PromptPilot.Core.ps1', 'PromptPilot.Models.ps1', 'PromptPilot.Workbook.ps1', 'PromptPilot.ModelWindow.ps1', 'Prompt_Pilot.Models.xaml', 'Prompt_Pilot.MainWindow.xaml', 'Start Prompt Pilot.cmd', 'Start-PromptPilot.ps1', 'README.md', 'LICENSE', 'CHANGELOG.md', 'ROADMAP.md')) { Copy-Item -LiteralPath (Join-Path $root $file) -Destination (Join-Path $stage $file) }
     foreach ($directory in @('data', 'assets', 'evaluations')) { Copy-Item -LiteralPath (Join-Path $root $directory) -Destination (Join-Path $stage $directory) -Recurse }
     $null = [IO.Directory]::CreateDirectory((Join-Path $stage 'docs'))
     foreach ($file in @('PRIVACY.md', 'RELEASE.md', 'VALIDATION.md', 'MODEL-MANAGEMENT.md', 'DEVELOPMENT.md', 'example-session.png', 'model-recommendations.png')) { Copy-Item -LiteralPath (Join-Path $root ('docs/' + $file)) -Destination (Join-Path $stage ('docs/' + $file)) }

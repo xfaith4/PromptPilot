@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Excel workbooks (`.xlsx`, `.xlsm`) can be attached as reference files. The app reads
+  the file locally with no Excel installation or extra module and sends a structural
+  digest (headers, note rows, R1C1 formula patterns with ranges, validations, tables,
+  defined names, masked sample rows) instead of cell data, inside the existing
+  20,000-character excerpt limit. New shared component `PromptPilot.Workbook.ps1`.
+
 ## 1.0.0-rc.2
 
 - Saved-key loading correction (2026-10-18): use CurrentUser DPAPI directly,
@@ -18,7 +26,6 @@
   explicit adoption for future sessions, audit history and rollback.
 - Native model-management window, evidence inspection, cancellation and user-request
   priority over automatic discovery. Paid comparisons are initially disabled.
-
 
 ## 1.0.0-rc.1
 

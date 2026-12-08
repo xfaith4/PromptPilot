@@ -155,12 +155,22 @@ See [the implementation and decision policy](docs/MODEL-MANAGEMENT.md).
 
 ## Reference files
 
-Choose a supported text/source file, then check **Include the selected file's text**.
-The visible preview contains the excerpt sent to the provider. The path alone is
-not sent. Files must be at most 256 KB and valid UTF-8 or BOM-marked Unicode;
-up to 20,000 characters are included with an explicit truncation notice.
-Images, PDFs and binary files are not supported. The combined prompt, goals,
-context and excerpt are limited to 64,000 characters.
+Choose a supported text/source file or an Excel workbook, then check **Include the
+selected file's text**. The visible preview contains exactly what is sent to the
+provider. The path alone is not sent. Text files must be at most 256 KB and valid
+UTF-8 or BOM-marked Unicode; up to 20,000 characters are included with an explicit
+truncation notice. Images, PDFs and other binary files are not supported. The
+combined prompt, goals, context and excerpt are limited to 64,000 characters.
+
+Excel workbooks (`.xlsx`, `.xlsm`, up to 8 MB) are never sent as cell data. The app
+reads the file locally, with no Excel installation or extra module, and sends a
+structural digest instead: each sheet's header row, note rows, every distinct
+formula pattern in R1C1 form with the range it fills, data validations, tables,
+frozen panes and defined names, plus a few sample rows with numbers masked as `#`.
+Amounts, balances and other figures therefore stay on your machine. The same
+20,000-character excerpt limit and truncation notice apply. Encrypted workbooks
+cannot be read. The design behind this is recorded in
+[docs/EXCEL-SUPPORT.md](docs/EXCEL-SUPPORT.md).
 
 ## Costs and limits
 

@@ -214,14 +214,15 @@ function Update-PilotAttachmentPreview {
     $c = $script:Controls
     if (-not $c.IncludeFileCheckBox.IsChecked) {
         $c.FilePreviewTextBox.Visibility = 'Collapsed'
-        $c.FileSummaryTextBlock.Text = if ($c.FilePathTextBox.Text) { 'File selected. Its contents will not be sent until inclusion is checked.' } else { 'Choose a supported text file up to 256 KB, then check inclusion to preview its contents.' }
+        $c.FileSummaryTextBlock.Text = if ($c.FilePathTextBox.Text) { 'File selected. Its contents will not be sent until inclusion is checked.' } else { 'Choose a text file up to 256 KB or an Excel workbook up to 8 MB, then check inclusion to preview the exact excerpt or digest.' }
         return
     }
     try {
         $file = Read-PilotAttachment $c.FilePathTextBox.Text
         $c.FilePreviewTextBox.Text = $file.Text
         $c.FilePreviewTextBox.Visibility = 'Visible'
-        $c.FileSummaryTextBlock.Text = '{0}: including {1:N0} of {2:N0} characters{3}.' -f $file.Name, $file.IncludedCharacters, $file.OriginalCharacters, $(if ($file.Truncated) { ' (excerpt truncated to 20,000 characters)' } else { '' })
+        $kind = $(if ((Get-PilotValue $file 'Kind' 'Text') -eq 'Workbook') { ' workbook digest' } else { '' })
+        $c.FileSummaryTextBlock.Text = '{0}: including {1:N0} of {2:N0}{4} characters{3}.' -f $file.Name, $file.IncludedCharacters, $file.OriginalCharacters, $(if ($file.Truncated) { ' (excerpt truncated to 20,000 characters)' } else { '' }), $kind
     }
     catch { $c.IncludeFileCheckBox.IsChecked = $false; Set-PilotFeedback $_.Exception.Message -ErrorState }
 }
@@ -678,7 +679,7 @@ try {
     $script:Controls.OutputTabs.Add_SelectionChanged({ if ($script:Controls.OutputTabs.SelectedItem -eq $script:Controls.CompareTab) { Update-PilotComparison } })
     $script:Controls.RevisionListBox.Add_SelectionChanged({ if ($script:Controls.RevisionListBox.SelectedItem -and -not $script:LoadingSession) { $script:Controls.FinalPromptTextBox.Text = $script:Controls.RevisionListBox.SelectedItem.Text; Update-PilotComparison; Mark-PilotDirty; $script:Controls.OutputTabs.SelectedItem = $script:Controls.DraftTab } })
     $script:Controls.ExampleComboBox.Add_SelectionChanged({ if ($script:Controls.ExampleComboBox.SelectedItem) { if ($script:Controls.PromptTextBox.Text) { Set-PilotFeedback 'Start a new session to load an example without replacing your request.' } else { $script:Controls.PromptTextBox.Text = $script:Controls.ExampleComboBox.SelectedItem.Prompt; $script:Controls.ProfileComboBox.SelectedItem = $script:Controls.ExampleComboBox.SelectedItem.Profile; Mark-PilotDirty } } })
-    $script:Controls.BrowseButton.Add_Click({ Invoke-PilotUiAction { $dialog = [Microsoft.Win32.OpenFileDialog]::new(); $dialog.Filter = 'Text and source files|*.txt;*.md;*.ps1;*.psm1;*.json;*.csv;*.yaml;*.yml;*.xml;*.cs;*.py;*.js;*.ts;*.sql;*.html;*.css;*.log;*.toml;*.go;*.rs|All files|*.*'; if ($dialog.ShowDialog($script:Window)) { $null = Read-PilotAttachment $dialog.FileName; $script:Controls.FilePathTextBox.Text = $dialog.FileName; $script:Controls.IncludeFileCheckBox.IsChecked = $false; Update-PilotAttachmentPreview; Mark-PilotDirty } } })
+    $script:Controls.BrowseButton.Add_Click({ Invoke-PilotUiAction { $dialog = [Microsoft.Win32.OpenFileDialog]::new(); $dialog.Filter = 'Text, source and Excel files|*.txt;*.md;*.ps1;*.psm1;*.json;*.csv;*.yaml;*.yml;*.xml;*.cs;*.py;*.js;*.ts;*.sql;*.html;*.css;*.log;*.toml;*.go;*.rs;*.xlsx;*.xlsm|Excel workbooks (structure digest)|*.xlsx;*.xlsm|All files|*.*'; if ($dialog.ShowDialog($script:Window)) { $null = Read-PilotAttachment $dialog.FileName; $script:Controls.FilePathTextBox.Text = $dialog.FileName; $script:Controls.IncludeFileCheckBox.IsChecked = $false; Update-PilotAttachmentPreview; Mark-PilotDirty } } })
     $script:Controls.IncludeFileCheckBox.Add_Checked({ Update-PilotAttachmentPreview; Mark-PilotDirty })
     $script:Controls.IncludeFileCheckBox.Add_Unchecked({ Update-PilotAttachmentPreview; Mark-PilotDirty })
     $script:Controls.AutosaveCheckBox.Add_Click({ Invoke-PilotUiAction { $script:Preferences.Autosave = ($script:Controls.AutosaveCheckBox.IsChecked -eq $true); Save-PilotUiPreferences; if ($script:Preferences.Autosave) { Save-PilotAutosave } else { $script:Controls.SaveStateTextBlock.Text = 'Autosave off. Use Save as to keep this session.' } } })

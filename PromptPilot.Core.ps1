@@ -428,10 +428,12 @@ function Invoke-PilotChat {
 }
 
 function Read-PilotAttachment {
-    param([string]$Path, [int]$MaxBytes = 262144, [int]$MaxCharacters = 20000)
+    param([string]$Path, [int]$MaxBytes = 262144, [int]$MaxCharacters = 20000, [int]$MaxWorkbookBytes = 8388608)
     $allowed = @('.txt', '.md', '.ps1', '.psm1', '.psd1', '.json', '.csv', '.yaml', '.yml', '.xml', '.cs', '.py', '.js', '.ts', '.tsx', '.jsx', '.sql', '.html', '.css', '.log', '.sh', '.ini', '.toml', '.rs', '.go', '.c', '.cpp', '.h', '.rb', '.java')
     $file = Get-Item -LiteralPath $Path -ErrorAction Stop
-    if ($file.PSIsContainer -or [IO.Path]::GetExtension($file.Name).ToLowerInvariant() -notin $allowed) { throw 'Choose a supported text or source-code file. Binary files and images are not supported.' }
+    $extension = [IO.Path]::GetExtension($file.Name).ToLowerInvariant()
+    if (-not $file.PSIsContainer -and $extension -in @('.xlsx', '.xlsm')) { return Read-PilotWorkbookAttachment $file -MaxBytes $MaxWorkbookBytes -MaxCharacters $MaxCharacters }
+    if ($file.PSIsContainer -or $extension -notin $allowed) { throw 'Choose a supported text, source-code or Excel workbook file (.xlsx/.xlsm). Images, PDFs and other binary files are not supported.' }
     if ($file.Length -gt $MaxBytes) { throw 'The file is larger than 256 KB. Save a smaller excerpt to include it.' }
     $reader = [IO.StreamReader]::new($file.FullName, [Text.UTF8Encoding]::new($false, $true), $true)
     try { $text = $reader.ReadToEnd() } catch { throw 'The file must contain valid UTF-8 or BOM-marked Unicode text.' } finally { $reader.Dispose() }
@@ -493,7 +495,7 @@ function Invoke-PilotWorkflow {
         if (Get-PilotValue $Options 'IncludeFile' $false) {
             $attachment = Read-PilotAttachment ([string](Get-PilotValue $Options 'FilePath' ''))
             $reference = $attachment.Text
-            Send-PilotEvent $Events 'Log' ("Including {0:N0} characters from selected text file; truncated={1}." -f $attachment.IncludedCharacters, $attachment.Truncated)
+            Send-PilotEvent $Events 'Log' ("Including {0:N0} characters from the selected {2}; truncated={1}." -f $attachment.IncludedCharacters, $attachment.Truncated, $(if ((Get-PilotValue $attachment 'Kind' 'Text') -eq 'Workbook') { 'workbook digest' } else { 'text file' }))
         }
         $context = [string](Get-PilotValue $Options 'Context' '')
         $goals = [string](Get-PilotValue $Options 'Goals' '')
@@ -647,3 +649,4 @@ function Compare-PilotText {
 }
 
 . (Join-Path $script:PilotCoreDirectory 'PromptPilot.Models.ps1')
+. (Join-Path $script:PilotCoreDirectory 'PromptPilot.Workbook.ps1')

@@ -118,7 +118,7 @@
                                             <Button Name="BrowseButton" Grid.Column="1" Content="Choose file" Margin="6,0,0,0" />
                                         </Grid>
                                         <CheckBox Name="IncludeFileCheckBox" Content="Include the selected file's text in requests" Margin="0,2,0,6" />
-                                        <TextBlock Name="FileSummaryTextBlock" Text="Text files only, up to 256 KB. Preview shows the exact excerpt to be sent." Style="{StaticResource Hint}" />
+                                        <TextBlock Name="FileSummaryTextBlock" Text="Text files up to 256 KB, or Excel workbooks up to 8 MB sent as a structure digest. Preview shows exactly what is sent." Style="{StaticResource Hint}" />
                                         <TextBox Name="FilePreviewTextBox" IsReadOnly="True" AcceptsReturn="True" Height="85" VerticalScrollBarVisibility="Auto" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,6,0,0" FontFamily="Consolas" FontSize="11" />
                                     </StackPanel>
                                 </Expander>

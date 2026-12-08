@@ -2,6 +2,15 @@
 
 > Active operational context only. Newest entry first.
 
+## 2026-12-08 — Implemented Excel workbook digest attachments (Later step one) (Later: Excel step two (lint pass) next)
+
+- **Did:** New PromptPilot.Workbook.ps1 (raw OOXML digest: sheets, headers, note rows, R1C1 formula patterns with ranges, validations, tables, defined names, masked sample rows; dot-sourced from Core). Read-PilotAttachment routes .xlsx/.xlsm with an 8 MB cap; browse filter, preview summary, XAML hint, Build-PortableExe staging, parse-check list, README Reference files, CHANGELOG Unreleased, ROADMAP bullet split into done step one and open step two. tests/Workbook.Tests.ps1 and New-PilotTestWorkbook in tests/TestHelpers.ps1 (synthetic workbook, no binary). Docs commit 1296fc2 landed earlier; the implementation is uncommitted.
+- **Verified:** pwsh -STA tests/Invoke-Tests.ps1: 86 passed, 0 failed. Headless run: 71 passed. Windows PowerShell 5.1 smoke of the digest and Read-PilotAttachment: passed. Invoke-ScriptAnalyzer on PromptPilot.Workbook.ps1 and tests/Workbook.Tests.ps1: 0 findings. tools/Build-PortableExe.ps1 -SkipTests: built and packaged startup passed, Workbook.ps1 staged. Not verified: a real multi-sheet workbook from Excel (only the synthetic fixture), markdownlint binary not installed (heuristic checks only), live provider run with a digest attached.
+- **Progress:** Roadmap progress appended: 42/49 items done, phases 0/0, 7 open-items left -> docs/ROADMAP-PROGRESS.md
+- **Safe to proceed:** yes; all checks green, but nine source/doc files plus two new files are uncommitted on main
+- **Next:** Owner reviews and commits the implementation (git add PromptPilot.Workbook.ps1 tests/Workbook.Tests.ps1 and the nine modified files), then pushes so the Windows CI workflow runs; afterwards step two: deterministic lint pass over the digest
+- **Owner:** Review and commit approval for the Excel digest implementation; try it on a real workbook
+
 ## 2026-12-08 — Resumed from handoff; verified Excel design note lint, no code changes (Later: Excel digest attachment next)
 
 - **Did:** No files changed. Checked docs/EXCEL-SUPPORT.md against the house markdownlint rules (fence language, table delimiters, heading spacing) by grep since no markdownlint binary is installed.

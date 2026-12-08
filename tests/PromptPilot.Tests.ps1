@@ -7,7 +7,7 @@ BeforeAll {
 
 Describe 'Desktop source and artifact contract' {
     It 'parses the current application and shared core without errors' {
-        foreach ($name in @('Prompt_Pilot.Wpf.ps1', 'PromptPilot.Core.ps1', 'tools/Invoke-DesktopScenario.ps1')) {
+        foreach ($name in @('Prompt_Pilot.Wpf.ps1', 'PromptPilot.Core.ps1', 'PromptPilot.Models.ps1', 'PromptPilot.Workbook.ps1', 'tools/Invoke-DesktopScenario.ps1')) {
             $tokens = $null; $parseErrors = $null
             $null = [Management.Automation.Language.Parser]::ParseFile((Join-Path $script:RepoRoot $name), [ref]$tokens, [ref]$parseErrors)
             $parseErrors.Count | Should -Be 0 -Because $name

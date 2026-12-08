@@ -37,6 +37,18 @@
       "next": "After the owner decides commit scope and ImportExcel vs raw OOXML: add .xlsx branch to Read-PilotAttachment in PromptPilot.Core.ps1 (~line 430), extend the OpenFileDialog filter in Prompt_Pilot.Wpf.ps1 (~line 681), add a synthetic test workbook under tests/ with Pester",
       "nextLabel": "Later: Excel digest attachment",
       "owner": "Commit docs/EXCEL-SUPPORT.md and the ROADMAP.md bullet? ImportExcel module dependency vs raw OOXML parsing for the portable EXE?"
+    },
+    {
+      "type": "handoff",
+      "recordedAt": "2026-12-08T05:52:46-05:00",
+      "summary": "Implemented Excel workbook digest attachments (Later step one)",
+      "did": "New PromptPilot.Workbook.ps1 (raw OOXML digest: sheets, headers, note rows, R1C1 formula patterns with ranges, validations, tables, defined names, masked sample rows; dot-sourced from Core). Read-PilotAttachment routes .xlsx/.xlsm with an 8 MB cap; browse filter, preview summary, XAML hint, Build-PortableExe staging, parse-check list, README Reference files, CHANGELOG Unreleased, ROADMAP bullet split into done step one and open step two. tests/Workbook.Tests.ps1 and New-PilotTestWorkbook in tests/TestHelpers.ps1 (synthetic workbook, no binary). Docs commit 1296fc2 landed earlier; the implementation is uncommitted.",
+      "verified": "pwsh -STA tests/Invoke-Tests.ps1: 86 passed, 0 failed. Headless run: 71 passed. Windows PowerShell 5.1 smoke of the digest and Read-PilotAttachment: passed. Invoke-ScriptAnalyzer on PromptPilot.Workbook.ps1 and tests/Workbook.Tests.ps1: 0 findings. tools/Build-PortableExe.ps1 -SkipTests: built and packaged startup passed, Workbook.ps1 staged. Not verified: a real multi-sheet workbook from Excel (only the synthetic fixture), markdownlint binary not installed (heuristic checks only), live provider run with a digest attached.",
+      "progress": "Roadmap progress appended: 42/49 items done, phases 0/0, 7 open-items left -> docs/ROADMAP-PROGRESS.md",
+      "safeToProceed": "yes; all checks green, but nine source/doc files plus two new files are uncommitted on main",
+      "next": "Owner reviews and commits the implementation (git add PromptPilot.Workbook.ps1 tests/Workbook.Tests.ps1 and the nine modified files), then pushes so the Windows CI workflow runs; afterwards step two: deterministic lint pass over the digest",
+      "nextLabel": "Later: Excel step two (lint pass)",
+      "owner": "Review and commit approval for the Excel digest implementation; try it on a real workbook"
     }
   ]
 }
