@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 2,
+  "repository": "PromptPilot",
+  "snapshots": [
+    {
+      "recordedAt": "2026-12-08T05:14:32-05:00",
+      "commit": "ab50768",
+      "dirty": true,
+      "roadmap": "ROADMAP.md",
+      "parseState": "pending",
+      "status": "available",
+      "reason": null,
+      "basis": "checklist",
+      "marks": null,
+      "items": {
+        "completed": 41,
+        "open": 6,
+        "total": 47,
+        "percentComplete": 87.2
+      },
+      "releases": {
+        "total": 0,
+        "complete": 0
+      },
+      "phases": {
+        "total": 0,
+        "complete": 0,
+        "open": 0
+      },
+      "weight": {
+        "basis": "open-items",
+        "remaining": 6.0,
+        "unestimatedOpenPhases": 0
+      },
+      "nextItem": "Resolve GitHub Models live catalog response and verify generation with account-appropriate pricing."
+    },
+    {
+      "recordedAt": "2026-12-08T05:32:21-05:00",
+      "commit": "ab50768",
+      "dirty": true,
+      "roadmap": "ROADMAP.md",
+      "parseState": "pending",
+      "status": "available",
+      "reason": null,
+      "basis": "checklist",
+      "marks": null,
+      "items": {
+        "completed": 41,
+        "open": 7,
+        "total": 48,
+        "percentComplete": 85.4
+      },
+      "releases": {
+        "total": 0,
+        "complete": 0
+      },
+      "phases": {
+        "total": 0,
+        "complete": 0,
+        "open": 0
+      },
+      "weight": {
+        "basis": "open-items",
+        "remaining": 7.0,
+        "unestimatedOpenPhases": 0
+      },
+      "nextItem": "Resolve GitHub Models live catalog response and verify generation with account-appropriate pricing."
+    }
+  ]
+}

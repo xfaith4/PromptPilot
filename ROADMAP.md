@@ -78,3 +78,5 @@ Stable release status stays open until the acceptance evidence below exists.
 ## Later, when justified by user feedback
 
 More templates, collaboration, account roles and additional platforms.
+
+- [ ] [non-blocker] Excel workbook reference files: local structural digest as the text excerpt first, apply-and-iterate loop as its own release. Design note: [docs/EXCEL-SUPPORT.md](docs/EXCEL-SUPPORT.md).
