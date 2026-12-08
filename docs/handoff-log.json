@@ -49,6 +49,18 @@
       "next": "Owner reviews and commits the implementation (git add PromptPilot.Workbook.ps1 tests/Workbook.Tests.ps1 and the nine modified files), then pushes so the Windows CI workflow runs; afterwards step two: deterministic lint pass over the digest",
       "nextLabel": "Later: Excel step two (lint pass)",
       "owner": "Review and commit approval for the Excel digest implementation; try it on a real workbook"
+    },
+    {
+      "type": "handoff",
+      "recordedAt": "2026-12-08T05:58:20-05:00",
+      "summary": "Committed Excel workbook digest implementation to main",
+      "did": "Commit f4aab96 on main: PromptPilot.Workbook.ps1, tests/Workbook.Tests.ps1, Core/WPF/XAML routing and hints, Build-PortableExe staging, README, CHANGELOG Unreleased, ROADMAP step one checked. Docs commit 1296fc2 preceded it. Working tree clean apart from untracked .claude/state and a desktop shortcut, neither for commit.",
+      "verified": "Same evidence as the previous entry (86/86 STA Pester, 71 headless, PS 5.1 smoke, analyzer clean, portable build passed); nothing re-run after the commit. Not pushed; Windows CI has not run on these commits.",
+      "progress": "Roadmap progress appended: 42/49 items done, phases 0/0, 7 open-items left -> docs/ROADMAP-PROGRESS.md",
+      "safeToProceed": "yes; main is committed and clean, CI pending push",
+      "next": "Push main so .github/workflows/windows.yml runs, then try the digest on a real Excel-saved workbook; afterwards roadmap Later step two: deterministic lint pass over the digest (hard row references, mixed formula columns, text in numeric columns)",
+      "nextLabel": "Later: Excel step two (lint pass)",
+      "owner": "Push approval; real-workbook trial of the digest"
     }
   ]
 }

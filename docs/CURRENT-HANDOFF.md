@@ -2,6 +2,15 @@
 
 > Active operational context only. Newest entry first.
 
+## 2026-12-08 — Committed Excel workbook digest implementation to main (Later: Excel step two (lint pass) next)
+
+- **Did:** Commit f4aab96 on main: PromptPilot.Workbook.ps1, tests/Workbook.Tests.ps1, Core/WPF/XAML routing and hints, Build-PortableExe staging, README, CHANGELOG Unreleased, ROADMAP step one checked. Docs commit 1296fc2 preceded it. Working tree clean apart from untracked .claude/state and a desktop shortcut, neither for commit.
+- **Verified:** Same evidence as the previous entry (86/86 STA Pester, 71 headless, PS 5.1 smoke, analyzer clean, portable build passed); nothing re-run after the commit. Not pushed; Windows CI has not run on these commits.
+- **Progress:** Roadmap progress appended: 42/49 items done, phases 0/0, 7 open-items left -> docs/ROADMAP-PROGRESS.md
+- **Safe to proceed:** yes; main is committed and clean, CI pending push
+- **Next:** Push main so .github/workflows/windows.yml runs, then try the digest on a real Excel-saved workbook; afterwards roadmap Later step two: deterministic lint pass over the digest (hard row references, mixed formula columns, text in numeric columns)
+- **Owner:** Push approval; real-workbook trial of the digest
+
 ## 2026-12-08 — Implemented Excel workbook digest attachments (Later step one) (Later: Excel step two (lint pass) next)
 
 - **Did:** New PromptPilot.Workbook.ps1 (raw OOXML digest: sheets, headers, note rows, R1C1 formula patterns with ranges, validations, tables, defined names, masked sample rows; dot-sourced from Core). Read-PilotAttachment routes .xlsx/.xlsm with an 8 MB cap; browse filter, preview summary, XAML hint, Build-PortableExe staging, parse-check list, README Reference files, CHANGELOG Unreleased, ROADMAP bullet split into done step one and open step two. tests/Workbook.Tests.ps1 and New-PilotTestWorkbook in tests/TestHelpers.ps1 (synthetic workbook, no binary). Docs commit 1296fc2 landed earlier; the implementation is uncommitted.
