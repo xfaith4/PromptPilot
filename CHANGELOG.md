@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.0-rc.3
 
 - Excel workbooks (`.xlsx`, `.xlsm`) can be attached as reference files. The app reads
   the file locally with no Excel installation or extra module and sends a structural

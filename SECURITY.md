@@ -8,7 +8,7 @@ session storage or the portable build are taken seriously.
 
 | Version | Supported |
 | --- | --- |
-| 1.0.0-rc.2 (current release candidate) | Yes |
+| 1.0.0-rc.3 (current release candidate) | Yes |
 | Earlier release candidates | No, please upgrade |
 
 ## Reporting a vulnerability

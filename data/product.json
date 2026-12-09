@@ -1,7 +1,7 @@
 {
   "name": "Prompt Pilot",
-  "version": "1.0.0-rc.2",
-  "fileVersion": "1.0.0.1",
+  "version": "1.0.0-rc.3",
+  "fileVersion": "1.0.0.2",
   "settingsSchema": 3,
   "sessionSchema": 2,
   "ps2exeVersion": "1.0.17"

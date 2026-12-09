@@ -1,6 +1,6 @@
 # Prompt Pilot documentation
 
-Current product documentation for **1.0.0-rc.2**:
+Current product documentation for **1.0.0-rc.3**:
 
 - [Start, configure a provider and use a complete session](../README.md).
 - [Workflow walkthrough](workflow.md).
@@ -8,6 +8,7 @@ Current product documentation for **1.0.0-rc.2**:
 - [Model discovery and recommendation policy](MODEL-MANAGEMENT.md).
 - [Privacy and local data](PRIVACY.md).
 - [Release and support instructions](RELEASE.md).
+- [First-run checklist for external testers](FIRST-RUN-CHECKLIST.md).
 - [Developing, testing and building from source](DEVELOPMENT.md).
 - [Release roadmap](../ROADMAP.md).
 - [External distribution-readiness review, 2026-12-08](Distribution-readiness-assessment.md), kept as input with maintainer notes.

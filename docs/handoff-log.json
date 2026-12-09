@@ -121,6 +121,42 @@
       "next": "Clean-machine acceptance: the owner can provide a local VM, and intends to hand the repo or release ZIP to a friend for a first-clone or first-download experience report. Prepare a short first-run checklist the friend can follow and report against.",
       "nextLabel": "External release acceptance",
       "owner": "Choose VM, friend, or both for the first external first-run test"
+    },
+    {
+      "type": "handoff",
+      "recordedAt": "2026-12-09T00:36:01-05:00",
+      "summary": "Created the Hyper-V clean-machine VM for Windows 10 acceptance",
+      "did": "Local VM PromptPilot-Win10 under F:\\Hyper-V (Gen 2, 2 vCPU, 2-6 GB dynamic memory, 64 GB dynamic VHDX, Default Switch, TPM and Secure Boot on, standard checkpoints, automatic checkpoints off, Guest Service Interface on) booted from a Windows 10 build 19041 multi-edition ISO already on disk. Nothing in the repository changed; the VM is host infrastructure, not a committed artifact. Earlier this run: commit 61834c0 (external review record, roadmap gate refresh, README idea section).",
+      "verified": "Get-VM shows the VM Running with the expected settings; VHDX is dynamic at 4 MB on disk. Windows installation and OOBE not yet performed; no Prompt Pilot test has run in it.",
+      "progress": "Roadmap progress appended: 44/50 items done, phases 0/0, 6 open-items left -> docs/ROADMAP-PROGRESS.md",
+      "safeToProceed": "yes; main is clean at 61834c0 and not yet pushed",
+      "next": "Owner completes Windows 10 Pro setup and OOBE in the VM console (offline account, no key). Then: Checkpoint-VM PromptPilot-Win10 -SnapshotName fresh; build or download the rc.2 ZIP; Copy-VMFile it into the guest; run the RELEASE.md Public release acceptance list; record results in docs/VALIDATION.md.",
+      "nextLabel": "External release acceptance",
+      "owner": "Click through Windows setup in the VM; push main when ready; choose when to hand the release to the friend"
+    },
+    {
+      "type": "handoff",
+      "recordedAt": "2026-12-09T06:31:58-05:00",
+      "summary": "Wrote the first-run checklist for external testers",
+      "did": "docs/FIRST-RUN-CHECKLIST.md (new: download and hash check, first launch and SmartScreen, key setup and short-request test, refine/compare/answer at a 0.25 USD budget, optional scenario extras, plain-text report template); linked from docs/README.md and the beta line of docs/RELEASE.md. Uncommitted on main. Drift found: main is pushed (origin/main = 61834c0); the VM is Off with a 10.6 GB VHDX and no fresh checkpoint; published v1.0.0-rc.2 (2026-10-18) is 7 commits behind HEAD and lacks the Excel features, and the local dist rc.2 ZIP was built from pre-commit lint code, so neither ZIP matches HEAD.",
+      "verified": "Log fallback path checked against Prompt_Pilot.Wpf.ps1:59; fenced blocks declare languages; markdownlint binary not installed (heuristics only). No code changed, no tests or build run.",
+      "progress": "Roadmap progress refreshed (no change): 44/50 items done, phases 0/0, 6 open-items left -> docs/ROADMAP-PROGRESS.md",
+      "safeToProceed": "yes; docs-only, uncommitted",
+      "next": "Owner picks the build under test (published rc.2, or bump data/product.json to 1.0.0-rc.3 and rebuild from HEAD). Then Checkpoint-VM PromptPilot-Win10 -SnapshotName fresh, Copy-VMFile the ZIP into the guest, and run docs/FIRST-RUN-CHECKLIST.md plus the RELEASE.md acceptance list there.",
+      "nextLabel": "External release acceptance",
+      "owner": "Confirm VM OOBE is finished; choose rc.2 as published vs a new rc.3 from HEAD; commit the checklist; send it to the friend"
+    },
+    {
+      "type": "handoff",
+      "recordedAt": "2026-12-09T06:41:45-05:00",
+      "summary": "Chose rc.3 from HEAD for acceptance, bumped the version and built the package",
+      "did": "Owner delegated the build choice; chose a new 1.0.0-rc.3 from HEAD over the published rc.2 (which lacks the Excel work). data/product.json version 1.0.0-rc.3, fileVersion 1.0.0.2; CHANGELOG Unreleased renamed 1.0.0-rc.3; README, docs/README.md, docs/RELEASE.md, SECURITY.md version references updated. docs/demo.html, docs/index.html, docs/DEMO.md and docs/VALIDATION.md left at rc.2 because they describe dated rc.2 captures and evidence. Built dist/Prompt_Pilot-1.0.0-rc.3-win-x64.zip (SHA-256 13b4bd45dc4335913d67d75e9b26a801dbbbe02550fdf377430aee1e4f55af70). All uncommitted on main, together with docs/FIRST-RUN-CHECKLIST.md.",
+      "verified": "powershell.exe tools/Build-PortableExe.ps1 (full, with tests): exit 0, Windows suite 93 passed 0 failed, packaged startup Passed, NotSigned; Get-FileHash matches the .sha256 file; package.json reports 1.0.0-rc.3 / 1.0.0.2. Not verified: clean-machine run, GitHub release publication, Windows CI on the bump.",
+      "progress": "Roadmap progress refreshed (no change): 44/50 items done, phases 0/0, 6 open-items left -> docs/ROADMAP-PROGRESS.md",
+      "safeToProceed": "yes; build green, changes uncommitted and unpushed",
+      "next": "Owner confirms VM setup is finished; then Checkpoint-VM PromptPilot-Win10 -SnapshotName fresh, Copy-VMFile the rc.3 ZIP into the guest, run docs/FIRST-RUN-CHECKLIST.md and the RELEASE.md acceptance list, record in docs/VALIDATION.md.",
+      "nextLabel": "External release acceptance",
+      "owner": "Commit and push the rc.3 bump and checklist; approve publishing v1.0.0-rc.3 as a GitHub pre-release so the friend can download it; confirm VM OOBE is finished"
     }
   ]
 }

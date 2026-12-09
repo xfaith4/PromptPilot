@@ -54,7 +54,7 @@ you can see that nothing you meant was lost.
    extract the folder anywhere. Or clone this repository and run from source.
 
    ```powershell
-   Get-FileHash .\Prompt_Pilot-1.0.0-rc.2-win-x64.zip -Algorithm SHA256
+   Get-FileHash .\Prompt_Pilot-1.0.0-rc.3-win-x64.zip -Algorithm SHA256
    ```
 
 2. **Add an API key.** Double-click **Start Prompt Pilot.cmd**, open **Settings >
@@ -73,7 +73,7 @@ may show "Windows protected your PC" on first launch. Verify the SHA-256 checksu
 against the release notes, then choose **More info > Run anyway**. The build labels
 unsigned artifacts `NotSigned` and never presents them as trusted-publisher signed.
 
-**Version 1.0.0-rc.2.** This is a release candidate. See [ROADMAP.md](ROADMAP.md)
+**Version 1.0.0-rc.3.** This is a release candidate. See [ROADMAP.md](ROADMAP.md)
 for verified work and the remaining external release gates, and
 [the validation record](docs/VALIDATION.md) for exact live and local proof.
 

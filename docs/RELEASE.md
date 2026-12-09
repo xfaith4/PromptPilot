@@ -1,6 +1,6 @@
 # Release process
 
-Current target: **1.0.0-rc.2**. `data/product.json` is the version source.
+Current target: **1.0.0-rc.3**. `data/product.json` is the version source.
 A release candidate is not a claim that clean-machine, beta or trusted-publisher
 acceptance has already occurred. See ROADMAP.md and the latest local evidence.
 
@@ -49,7 +49,8 @@ Its artifact is a reviewable candidate, not an automatically published release.
   with settings and sessions preserved.
 - Confirm readable layout at the minimum supported window size and common display scaling.
 - Have a small beta group complete representative tasks and report both failures
-  and whether refined prompts improve their downstream work.
+  and whether refined prompts improve their downstream work. Give each tester
+  [FIRST-RUN-CHECKLIST.md](FIRST-RUN-CHECKLIST.md) and collect its report template.
 - Resolve the GitHub Models preview/live-access gate before advertising verified
   GitHub generation. Unknown account pricing requires explicit custom rates.
 - Use a trusted code-signing certificate for broad distribution. Supply its
