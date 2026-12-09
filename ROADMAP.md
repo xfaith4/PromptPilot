@@ -39,7 +39,7 @@ Stable release status stays open until the acceptance evidence below exists.
 
 - [x] One-click launcher with single-instance/restart behavior.
 - [x] Reproducible portable build with pinned build dependency, manifest and checksums.
-- [x] Windows CI workflow for tests/build/packaged smoke is implemented; hosted execution awaits a push.
+- [x] Windows CI workflow for tests/build/packaged smoke runs on GitHub-hosted Windows runners (five successful runs through d4a43ae, 2026-12-09).
 - [x] Consistent version, changelog, MIT license, privacy/support and release instructions.
 
 ## 5. Model discovery and independent defaults (active)
@@ -68,12 +68,15 @@ Stable release status stays open until the acceptance evidence below exists.
 
 ## External release acceptance
 
+An independent review received 2026-12-08 reached the same conclusion and is kept as
+[docs/Distribution-readiness-assessment.md](docs/Distribution-readiness-assessment.md).
+
 - [ ] Resolve GitHub Models live catalog response and verify generation with account-appropriate pricing.
-- [ ] Run the new Windows CI workflow on GitHub after the reviewed changes are pushed.
-- [ ] Clean Windows machine installation/launch and upgrade acceptance.
+- [x] Run the new Windows CI workflow on GitHub after the reviewed changes are pushed. *(completed: 2026-12-09; five successful `windows-latest` runs, latest on d4a43ae)*
+- [ ] Clean Windows machine installation/launch and upgrade acceptance on at least two uncontaminated Windows 10/11 machines: non-admin user, redirected or OneDrive AppData, a path containing spaces, 125/150/200% display scaling, and upgrade from rc.1 and rc.2 with settings and sessions preserved.
 - [ ] Small beta cohort completes the workflow and confirms the revisions are useful.
-- [ ] Trusted publisher signing and distribution channel chosen before broad public distribution.
-- [ ] Publish a stable release only after reviewing the evidence and remaining limitations.
+- [ ] Trusted publisher signing and distribution channel chosen before broad public distribution: obtain a code-signing certificate, add a signing stage to `.github/workflows/release.yml` using the existing `-CertificateThumbprint` path in `tools/Build-PortableExe.ps1`, and document the thumbprint and timestamp procedure.
+- [ ] Publish a stable release only after reviewing the evidence and remaining limitations; bump to 1.0.0, remove pre-release language that no longer applies, and add upgrade, uninstall and support policy text to the README and release instructions.
 
 ## Later, when justified by user feedback
 

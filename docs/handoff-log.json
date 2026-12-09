@@ -73,6 +73,54 @@
       "next": "Owner reviews and commits the lint pass (git add the eight modified files), pushes main so .github/workflows/windows.yml runs, and tries the digest plus Findings on a real workbook. Engineering after that: roadmap Later step three, the apply-and-iterate loop, which needs an owner decision on ImportExcel vs raw OOXML writing.",
       "nextLabel": "Later: Excel step three (apply-and-iterate loop)",
       "owner": "Commit and push approval; real-workbook trial; decision on how step three writes workbook copies (ImportExcel dependency vs raw OOXML)"
+    },
+    {
+      "type": "handoff",
+      "recordedAt": "2026-12-08T22:58:48-05:00",
+      "summary": "Reviewed docs/Distribution-readiness-assessment.md against the roadmap and repository evidence",
+      "did": "No code or roadmap changes. Findings: hosted Windows CI has five successful runs on windows-latest including current HEAD d4a43ae (2026-12-09 UTC), so the roadmap External gate for CI and the section 4 note \"hosted execution awaits a push\" are stale; Build-PortableExe.ps1 already supports -CertificateThumbprint signing with timestamping, only the certificate and a release.yml signing stage are missing; VALIDATION.md still cites 66 native tests (93 now). Assessment blocking gates otherwise match the open External gates. Sound additions not yet in the roadmap: Windows scenario matrix (non-admin, redirected AppData, spaces in paths, 125/150/200 percent scaling) folded into clean-machine acceptance; rc.1/rc.2 upgrade with preserved settings; upgrade/uninstall and support policy text; pricing catalog refresh as a RELEASE.md checklist step. Weak or not actionable: installer before 1.0, export opt-in sharing controls, VirusTotal, community-surface remarks.",
+      "verified": "gh run list for windows.yml: 5 successes, latest d4a43ae; gh release list: v1.0.0-rc.2 pre-release only; release.yml has never run; origin/main equals local main. Nothing executed or built.",
+      "progress": "Roadmap progress appended: 43/50 items done, phases 0/0, 7 open-items left -> docs/ROADMAP-PROGRESS.md",
+      "safeToProceed": "yes; working tree clean apart from the untracked assessment doc",
+      "next": "If the owner agrees: check the CI External gate in ROADMAP.md, fix the section 4 wording, fold the Windows scenario matrix into the clean-machine gate, add a release-signing stage item, add the catalog refresh step to docs/RELEASE.md, update the 66-test figure in docs/VALIDATION.md, then decide whether to commit or discard the assessment doc.",
+      "nextLabel": "External release acceptance",
+      "owner": "Decision on adopting the proposed roadmap edits and whether docs/Distribution-readiness-assessment.md is kept in the repo"
+    },
+    {
+      "type": "handoff",
+      "recordedAt": "2026-12-08T23:12:18-05:00",
+      "summary": "Reformatted the external distribution-readiness review as a dated input artifact and applied its sound items to the roadmap and release docs",
+      "did": "docs/Distribution-readiness-assessment.md: restructured (metadata table, proper headings, lists, numbered promotion sequence) with the reviewer text kept as received plus a Maintainer notes section recording verified corrections and what was or was not adopted. ROADMAP.md: section 4 CI line updated; CI External gate checked (completed 2026-12-09, five successful windows-latest runs through d4a43ae); clean-machine gate expanded with the Windows scenario matrix and rc.1/rc.2 upgrade; signing gate reworded to certificate plus release.yml stage using the existing -CertificateThumbprint path; stable gate gains version bump and upgrade/uninstall/support policy text; link to the review added. docs/RELEASE.md: redirected AppData and rc.1/rc.2 upgrade added to acceptance; catalog refresh made an every-release step. docs/VALIDATION.md: dated note that the suite is now 93 tests. docs/README.md: index link to the review. All uncommitted on main.",
+      "verified": "Heuristic markdownlint pass (MD022, MD040, MD060) over the five edited Markdown files: clean. No code changed, so no tests or build were run. markdownlint binary not installed.",
+      "progress": "Roadmap progress appended: 44/50 items done, phases 0/0, 6 open-items left -> docs/ROADMAP-PROGRESS.md",
+      "safeToProceed": "yes; docs-only changes, uncommitted",
+      "next": "Owner reviews the diff and commits (suggested: docs: Record external distribution review and refresh release gates). Then the first open External gate: resolve GitHub Models live catalog response and verify generation.",
+      "nextLabel": "External release acceptance",
+      "owner": "Commit approval for the docs changes; the open External gates (GitHub Models, clean machines, beta cohort, certificate) all need owner action"
+    },
+    {
+      "type": "handoff",
+      "recordedAt": "2026-12-08T23:56:06-05:00",
+      "summary": "Added the collaboration-and-communication statement to the README",
+      "did": "README.md: new section \"The idea behind it\" between the intro paragraph and \"Why Prompt Pilot\", stating that most agent failures are communication failures between person and model and between models, and that refining the brief is an act of trust fixable from the human side. No project names. Uncommitted, alongside the earlier docs changes from this session.",
+      "verified": "Heuristic MD022 check on README.md: clean. No code changed; no tests run.",
+      "progress": "Roadmap progress refreshed (no change): 44/50 items done, phases 0/0, 6 open-items left -> docs/ROADMAP-PROGRESS.md",
+      "safeToProceed": "yes; docs-only, uncommitted",
+      "next": "Owner reviews wording and commits with the other docs changes; then the GitHub Models External gate.",
+      "nextLabel": "External release acceptance",
+      "owner": "Wording approval and commit"
+    },
+    {
+      "type": "handoff",
+      "recordedAt": "2026-12-09T00:01:34-05:00",
+      "summary": "Committed the external review record, roadmap gate refresh and README idea statement to main",
+      "did": "One commit on main containing docs/Distribution-readiness-assessment.md (new), ROADMAP.md, README.md, docs/README.md, docs/RELEASE.md, docs/VALIDATION.md and the handoff/progress files. Owner approved the README wording as written.",
+      "verified": "Heuristic markdownlint checks from the earlier entries; no code changed, no tests run. Push and Windows CI not yet confirmed at the time of writing.",
+      "progress": "Roadmap progress refreshed (no change): 44/50 items done, phases 0/0, 6 open-items left -> docs/ROADMAP-PROGRESS.md",
+      "safeToProceed": "yes; docs-only commit",
+      "next": "Clean-machine acceptance: the owner can provide a local VM, and intends to hand the repo or release ZIP to a friend for a first-clone or first-download experience report. Prepare a short first-run checklist the friend can follow and report against.",
+      "nextLabel": "External release acceptance",
+      "owner": "Choose VM, friend, or both for the first external first-run test"
     }
   ]
 }

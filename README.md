@@ -16,6 +16,20 @@ shows you exactly what changed against your original request, and can run the
 finished prompt against the same provider for an answer. Everything stays on your
 machine. See the [live walkthrough](https://xfaith4.github.io/PromptPilot/).
 
+## The idea behind it
+
+Most failures in working with a coding agent are not failures of capability. They are
+failures of communication: a request that meant one thing to the person who typed it and
+another to the model that read it. The same break happens between models, when a planner
+hands work to a builder or a reviewer reports back to a supervisor. One ambiguous sentence
+is enough, and the misreading travels downstream until something visibly fails.
+
+Prompt Pilot exists because that is fixable from the human side. Saying "improve how I
+communicate with this model so we can work better together" is a small act of trust: in the
+model, in the method, and in yourself. The app's job is to make the finished brief precise
+enough that the trust is warranted, and to keep your original words beside every revision so
+you can see that nothing you meant was lost.
+
 ## Why Prompt Pilot
 
 - **Spend is capped before each request, not after.** Every run has a budget. The app

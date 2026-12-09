@@ -10,6 +10,7 @@ Current product documentation for **1.0.0-rc.2**:
 - [Release and support instructions](RELEASE.md).
 - [Developing, testing and building from source](DEVELOPMENT.md).
 - [Release roadmap](../ROADMAP.md).
+- [External distribution-readiness review, 2026-12-08](Distribution-readiness-assessment.md), kept as input with maintainer notes.
 
 ![Actual desktop session with synthetic prompts](example-session.png)
 

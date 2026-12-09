@@ -44,7 +44,9 @@ Its artifact is a reviewable candidate, not an automatically published release.
 - Test the extracted ZIP on a clean Windows 10/11 machine without developer modules.
 - Verify first launch, key setup, text-file preview, Refine -> Compare -> Answer,
   cancellation, session restore and upgrading an earlier data directory.
-- Run with at least one non-admin Windows user and from a path containing spaces.
+- Run with at least one non-admin Windows user, from a path containing spaces, and with a
+  redirected or OneDrive-synced AppData folder; upgrade from rc.1 and rc.2 data directories
+  with settings and sessions preserved.
 - Confirm readable layout at the minimum supported window size and common display scaling.
 - Have a small beta group complete representative tasks and report both failures
   and whether refined prompts improve their downstream work.
@@ -53,8 +55,9 @@ Its artifact is a reviewable candidate, not an automatically published release.
 - Use a trusted code-signing certificate for broad distribution. Supply its
   thumbprint with `-CertificateThumbprint` when building. No certificate or private
   key belongs in the repository; unsigned candidates are labeled as such.
-- Review current pricing/model availability, update the dated catalog if needed,
-  and close only gates supported by evidence before publishing a stable version.
+- Review current pricing/model availability and update the dated catalog on every
+  release, candidates included; close only gates supported by evidence before publishing
+  a stable version.
 
 ## Failure recovery and support
 

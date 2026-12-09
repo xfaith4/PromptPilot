@@ -1,5 +1,9 @@
 # 1.0.0-rc.2 validation record
 
+Figures below are as recorded for rc.2. Since then the native suite has grown to 93 tests
+(Excel workbook digest and lint, 2026-12-08) and the Windows CI workflow has completed on
+GitHub-hosted runners; see [ROADMAP.md](../ROADMAP.md) for the current acceptance gates.
+
 ## Saved-key loading correction (2026-10-18)
 
 A user report exposed a security-module autoload failure before model discovery
