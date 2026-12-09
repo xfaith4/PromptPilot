@@ -80,4 +80,5 @@ Stable release status stays open until the acceptance evidence below exists.
 More templates, collaboration, account roles and additional platforms.
 
 - [x] [non-blocker] Excel workbook reference files, step one: `.xlsx`/`.xlsm` attachments become a local structural digest (headers, note rows, R1C1 formula patterns with ranges, validations, tables, defined names, masked sample rows) sent as the text excerpt, built on System.IO.Compression with no external module. Design note: [docs/EXCEL-SUPPORT.md](docs/EXCEL-SUPPORT.md). *(completed: 2026-12-08)*
-- [ ] [non-blocker] Excel workbook reference files, step two: deterministic lint pass over the digest (hard row references, mixed formula columns, text in numeric columns) and the apply-and-iterate loop on a copy of the workbook, as its own release.
+- [x] [non-blocker] Excel workbook reference files, step two: deterministic lint pass over the digest (fixed-height ranges, positional links to another sheet, mixed formula columns, typed values among formulas, text in numeric columns, cached error values) appended as a Findings section, with Pester coverage over a synthetic workbook. *(completed: 2026-12-08)*
+- [ ] [non-blocker] Excel workbook reference files, step three: the apply-and-iterate loop on a copy of the workbook (machine-readable change list, local apply, re-digest and diff), as its own release.

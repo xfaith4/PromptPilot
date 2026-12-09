@@ -89,4 +89,83 @@ Describe 'Workbook structural digest' {
         try { $writer = [IO.StreamWriter]::new($archive.CreateEntry('readme.txt').Open()); try { $writer.Write('hello') } finally { $writer.Dispose() } } finally { $archive.Dispose() }
         { Read-PilotAttachment $plainZip } | Should -Throw '*could not be opened*'
     }
+    It 'appends deterministic findings for the fixture without leaking amounts' {
+        $script:Digest.FindingCount | Should -Be 2
+        $script:Lines | Should -Contain '  [fixed-rows] Accounts!E2:E3: fixed-height range (rows 2-4) in =SUM(R2C3:R4C3); it will not grow when rows are added below. A table column or whole-column reference does.'
+        $script:Lines | Should -Contain '  [text-in-numbers] Accounts!C4: column "Balance" has 1 text value among 2 numbers, e.g. "Input needed" at C4; arithmetic over this column will skip or fail on them.'
+        $script:Lines[1] | Should -Match 'Findings section'
+        (Read-PilotAttachment $script:WorkbookPath).FindingCount | Should -Be 2
+    }
+}
+
+Describe 'Workbook lint findings' {
+    BeforeAll {
+        $script:LintPath = New-PilotTestWorkbook (Join-Path $TestDrive 'lint.xlsx') -WithLintSheet
+        $script:LintDigest = Get-PilotWorkbookDigest -Path $script:LintPath
+        $script:LintLines = $script:LintDigest.Text -split "`n"
+    }
+    It 'reads the third sheet and keeps the inventory line consistent' {
+        $script:LintDigest.SheetCount | Should -Be 3
+        $script:LintDigest.FormulaCount | Should -Be 17
+        $script:LintDigest.FindingCount | Should -Be 7
+        $script:LintLines[0] | Should -Match '^Workbook digest: lint\.xlsx \(\d+ KB; 3 sheets; 17 formulas; 1 tables; 1 defined names; numbers masked as #\)$'
+    }
+    It 'flags fixed-height ranges and row-by-row links to another sheet' {
+        $fixed = @($script:LintDigest.Findings | Where-Object Rule -eq 'fixed-rows')
+        $fixed.Count | Should -Be 1
+        $fixed[0].Sheet | Should -Be 'Accounts'
+        $fixed[0].Range | Should -Be 'E2:E3'
+        $positional = @($script:LintDigest.Findings | Where-Object Rule -eq 'positional-link')
+        $positional.Count | Should -Be 1
+        $positional[0].Text | Should -Be '[positional-link] Budget!E2:E4: links row-by-row to another sheet by position in =Accounts!R[3]C[-3]; a lookup by key (XLOOKUP, INDEX/MATCH or a table column) survives sorting and inserted rows.'
+    }
+    It 'flags mixed formula columns and typed-over cells but not a lone total row' {
+        $mixed = @($script:LintDigest.Findings | Where-Object Rule -eq 'mixed-formulas')
+        $mixed.Count | Should -Be 1
+        $mixed[0].Range | Should -Be 'D2:D6'
+        $mixed[0].Message | Should -Match '^column "Variance" mixes 2 formula patterns: =RC\[-1\]-RC\[-2\] in 2 cells from row 2; =\(RC\[-1\]-RC\[-2\]\)\*1 in 1 cell from row 3\.'
+        $mixed[0].Message | Should -Not -Match 'SUM'
+        $typed = @($script:LintDigest.Findings | Where-Object Rule -eq 'typed-over-formulas')
+        $typed.Count | Should -Be 1
+        $typed[0].Text | Should -Be '[typed-over-formulas] Budget!D4: column "Variance" has 1 typed value inside the formula range (row 4); a formula was probably overwritten.'
+        # Accounts column D is one shared formula over D2:D4 and column B6:C6 holds only totals: neither is a finding.
+        @($script:LintDigest.Findings | Where-Object { $_.Sheet -eq 'Accounts' -and $_.Rule -in @('mixed-formulas', 'typed-over-formulas') }).Count | Should -Be 0
+    }
+    It 'flags text among numbers and cached error values while masking figures' {
+        $text = @($script:LintDigest.Findings | Where-Object Rule -eq 'text-in-numbers')
+        @($text | ForEach-Object { $_.Sheet + '!' + $_.Range }) | Should -Be @('Accounts!C4', 'Budget!B3')
+        $text[1].Message | Should -Match '"Planned" has 1 text value among 3 numbers, e\.g\. "TBD" at B3'
+        $errors = @($script:LintDigest.Findings | Where-Object Rule -eq 'errors')
+        $errors.Count | Should -Be 1
+        $errors[0].Text | Should -Be '[errors] Budget!D6: column "Variance" holds 1 error value (#DIV/0!); a formula is broken or divides by an empty cell.'
+        $script:LintDigest.Text | Should -Not -Match '1250|350|420|\b130\b'
+    }
+    It 'places the Findings section last and honours -Lint and -MaxFindings' {
+        $header = [Array]::IndexOf($script:LintLines, '## Findings (7 from deterministic checks; prioritise and explain rather than re-derive)')
+        $header | Should -BeGreaterThan 0
+        $lastSheet = [Array]::FindLastIndex($script:LintLines, [Predicate[string]] { param($line) $line -like '## Sheet*' })
+        $header | Should -BeGreaterThan $lastSheet
+        $quiet = Get-PilotWorkbookDigest -Path $script:LintPath -Lint $false
+        $quiet.FindingCount | Should -Be 0
+        $quiet.Text | Should -Not -Match 'Findings'
+        $capped = Get-PilotWorkbookDigest -Path $script:LintPath -MaxFindings 2
+        ($capped.Text -split "`n") | Should -Contain '  ... 5 more findings'
+        (Read-PilotAttachment $script:LintPath).FindingCount | Should -Be 7
+    }
+    It 'carries the shared formula pattern to child cells and marks error cells' {
+        $archive = [IO.Compression.ZipFile]::OpenRead($script:LintPath)
+        try {
+            $strings = @(Get-PilotSharedStringTable $archive)
+            $accounts = Read-PilotWorksheet $archive 'xl/worksheets/sheet1.xml' $strings 1000
+            $accounts.Rows[2][4].Pattern | Should -Be '=RC[-1]*0.1'
+            $accounts.Rows[3][4].Pattern | Should -Be '=RC[-1]*0.1'
+            $accounts.Rows[4][4].Pattern | Should -Be '=RC[-1]*0.1'
+            $accounts.Rows[2][3].Pattern | Should -Be ''
+            $budget = Read-PilotWorksheet $archive 'xl/worksheets/sheet3.xml' $strings 1000
+            $budget.Rows[6][4].Kind | Should -Be 'error'
+            $budget.Rows[6][4].Value | Should -Be '#DIV/0!'
+            $budget.Rows[6][4].Pattern | Should -Be '=SUM(R[-4]C:R[-1]C)/0'
+        }
+        finally { $archive.Dispose() }
+    }
 }

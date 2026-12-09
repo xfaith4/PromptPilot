@@ -69,7 +69,7 @@ function New-PilotTestWorkbook {
     .SYNOPSIS
         Writes a small synthetic .xlsx (raw OOXML, no Excel or module needed) covering the structures the digest reports.
     #>
-    param([Parameter(Mandatory)][string]$Path)
+    param([Parameter(Mandatory)][string]$Path, [switch]$WithLintSheet)
     $main = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
     $rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
     $pkg = 'http://schemas.openxmlformats.org/package/2006/relationships'
@@ -83,6 +83,22 @@ function New-PilotTestWorkbook {
         'xl/worksheets/_rels/sheet1.xml.rels' = "<Relationships xmlns=`"$pkg`"><Relationship Id=`"rId1`" Type=`"$rel/table`" Target=`"../tables/table1.xml`"/></Relationships>"
         'xl/tables/table1.xml' = "<table xmlns=`"$main`" id=`"1`" name=`"tblAccounts`" displayName=`"tblAccounts`" ref=`"A1:E4`"><autoFilter ref=`"A1:E4`"/><tableColumns count=`"5`"><tableColumn id=`"1`" name=`"Account`"/><tableColumn id=`"2`" name=`"Type`"/><tableColumn id=`"3`" name=`"Balance`"/><tableColumn id=`"4`" name=`"Rate`"/><tableColumn id=`"5`" name=`"Total`"/></tableColumns></table>"
         'xl/worksheets/sheet2.xml' = "<worksheet xmlns=`"$main`"><sheetData><row r=`"1`"><c r=`"A1`" t=`"str`"><f>Accounts!C2+'Accounts'!`$C`$3+LOG10(100)</f><v>802.5</v></c></row><row r=`"2`"><c r=`"A2`"><f>SUM(Accounts!C:C)</f><v>800</v></c><c r=`"B2`"><f>COUNTA(Accounts!2:4)</f><v>12</v></c></row></sheetData></worksheet>"
+    }
+    if ($WithLintSheet) {
+        # Third sheet "Budget" carries one of each lint smell: a positional link to Accounts (E2:E4), a column mixing two
+        # formula patterns with a typed value in the middle (D), text among numbers (B3) and a cached #DIV/0! (D6).
+        $parts['[Content_Types].xml'] = $parts['[Content_Types].xml'].Replace('</Types>', '<Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>')
+        $parts['xl/workbook.xml'] = $parts['xl/workbook.xml'].Replace('</sheets>', '<sheet name="Budget" sheetId="3" r:id="rId4"/></sheets>')
+        $parts['xl/_rels/workbook.xml.rels'] = $parts['xl/_rels/workbook.xml.rels'].Replace('</Relationships>', "<Relationship Id=`"rId4`" Type=`"$rel/worksheet`" Target=`"worksheets/sheet3.xml`"/></Relationships>")
+        $parts['xl/sharedStrings.xml'] = $parts['xl/sharedStrings.xml'].Replace('</sst>', '<si><t>Month</t></si><si><t>Planned</t></si><si><t>Actual</t></si><si><t>Variance</t></si><si><t>Jan</t></si><si><t>Feb</t></si><si><t>Mar</t></si><si><t>Apr</t></si><si><t>Source</t></si><si><t>TBD</t></si><si><t>Total</t></si></sst>')
+        $parts['xl/worksheets/sheet3.xml'] = "<worksheet xmlns=`"$main`"><dimension ref=`"A1:E6`"/><sheetData>" +
+            '<row r="1"><c r="A1" t="s"><v>12</v></c><c r="B1" t="s"><v>13</v></c><c r="C1" t="s"><v>14</v></c><c r="D1" t="s"><v>15</v></c><c r="E1" t="s"><v>20</v></c></row>' +
+            '<row r="2"><c r="A2" t="s"><v>16</v></c><c r="B2"><v>100</v></c><c r="C2"><v>90</v></c><c r="D2"><f>C2-B2</f><v>-10</v></c><c r="E2" t="str"><f>Accounts!B5</f><v></v></c></row>' +
+            '<row r="3"><c r="A3" t="s"><v>17</v></c><c r="B3" t="s"><v>21</v></c><c r="C3"><v>95</v></c><c r="D3"><f>(C3-B3)*1</f><v>0</v></c><c r="E3" t="str"><f>Accounts!B6</f><v></v></c></row>' +
+            '<row r="4"><c r="A4" t="s"><v>18</v></c><c r="B4"><v>120</v></c><c r="C4"><v>110</v></c><c r="D4"><v>15</v></c><c r="E4" t="str"><f>Accounts!B7</f><v></v></c></row>' +
+            '<row r="5"><c r="A5" t="s"><v>19</v></c><c r="B5"><v>130</v></c><c r="C5"><v>125</v></c><c r="D5"><f>C5-B5</f><v>-5</v></c></row>' +
+            '<row r="6"><c r="A6" t="s"><v>22</v></c><c r="B6"><f>SUM(B2:B5)</f><v>350</v></c><c r="C6"><f>SUM(C2:C5)</f><v>420</v></c><c r="D6" t="e"><f>SUM(D2:D5)/0</f><v>#DIV/0!</v></c></row>' +
+            '</sheetData></worksheet>'
     }
     if (Test-Path -LiteralPath $Path) { Remove-Item -LiteralPath $Path -Force }
     $archive = [IO.Compression.ZipFile]::Open($Path, [IO.Compression.ZipArchiveMode]::Create)

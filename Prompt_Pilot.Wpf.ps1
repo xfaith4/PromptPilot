@@ -222,7 +222,8 @@ function Update-PilotAttachmentPreview {
         $c.FilePreviewTextBox.Text = $file.Text
         $c.FilePreviewTextBox.Visibility = 'Visible'
         $kind = $(if ((Get-PilotValue $file 'Kind' 'Text') -eq 'Workbook') { ' workbook digest' } else { '' })
-        $c.FileSummaryTextBlock.Text = '{0}: including {1:N0} of {2:N0}{4} characters{3}.' -f $file.Name, $file.IncludedCharacters, $file.OriginalCharacters, $(if ($file.Truncated) { ' (excerpt truncated to 20,000 characters)' } else { '' }), $kind
+        $findingCount = [int](Get-PilotValue $file 'FindingCount' 0)
+        $c.FileSummaryTextBlock.Text = '{0}: including {1:N0} of {2:N0}{4} characters{3}.{5}' -f $file.Name, $file.IncludedCharacters, $file.OriginalCharacters, $(if ($file.Truncated) { ' (excerpt truncated to 20,000 characters)' } else { '' }), $kind, $(if ($findingCount -gt 0) { ' Deterministic checks flagged {0} issue{1}; see Findings at the end of the digest.' -f $findingCount, $(if ($findingCount -ne 1) { 's' } else { '' }) } else { '' })
     }
     catch { $c.IncludeFileCheckBox.IsChecked = $false; Set-PilotFeedback $_.Exception.Message -ErrorState }
 }

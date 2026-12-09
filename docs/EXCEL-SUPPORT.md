@@ -133,3 +133,10 @@ as its own release.
    the portable EXE).
 4. Add a deterministic lint pass and Pester tests over a small synthetic workbook committed
    under `tests/`.
+
+Status (2026-12-08): steps 1 to 4 are implemented in `PromptPilot.Workbook.ps1` with raw
+OOXML parsing. The lint pass (`Get-PilotWorkbookLint`) flags fixed-height ranges,
+positional links to another sheet, mixed formula columns, typed values inside a formula
+range, text among numbers and cached error values; the synthetic fixture lives in
+`tests/TestHelpers.ps1` (`New-PilotTestWorkbook -WithLintSheet`). The apply-and-iterate
+loop remains open on the roadmap as its own release.

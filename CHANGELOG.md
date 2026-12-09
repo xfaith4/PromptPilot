@@ -7,6 +7,11 @@
   digest (headers, note rows, R1C1 formula patterns with ranges, validations, tables,
   defined names, masked sample rows) instead of cell data, inside the existing
   20,000-character excerpt limit. New shared component `PromptPilot.Workbook.ps1`.
+- Workbook digests end with a deterministic **Findings** section computed locally before
+  any model call: fixed-height ranges, row-by-row links to another sheet by position,
+  columns mixing formula patterns or holding typed values inside a formula range, text
+  among numbers, and cached error values. Findings name sheets, ranges and R1C1 patterns,
+  never amounts. The reference-file summary reports how many issues were flagged.
 
 ## 1.0.0-rc.2
 

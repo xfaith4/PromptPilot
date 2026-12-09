@@ -2,6 +2,15 @@
 
 > Active operational context only. Newest entry first.
 
+## 2026-12-08 — Implemented the deterministic workbook lint pass (Later step two) (Later: Excel step three (apply-and-iterate loop) next)
+
+- **Did:** PromptPilot.Workbook.ps1: Get-PilotWorkbookLint and ConvertTo-PilotWorkbookFinding (rules fixed-rows, positional-link, mixed-formulas, typed-over-formulas, text-in-numbers, errors), Findings section appended to the digest, -Lint/-MaxFindings parameters, FindingCount returned; Read-PilotWorksheet now records the R1C1 pattern on every formula cell including shared-formula children and marks t=e cells as Kind error; Get-PilotHeaderRow shared by digest and lint. Prompt_Pilot.Wpf.ps1 preview summary reports the finding count. tests/TestHelpers.ps1: New-PilotTestWorkbook -WithLintSheet adds a Budget sheet with one of each smell; tests/Workbook.Tests.ps1: 7 new tests. README, CHANGELOG Unreleased, ROADMAP (step two checked, step three apply-and-iterate loop opened), docs/EXCEL-SUPPORT.md status note. All uncommitted on main.
+- **Verified:** pwsh -STA tests/Invoke-Tests.ps1: 93 passed, 0 failed (one earlier run hung in Models.Tests when three pwsh hosts ran concurrently; passed when run alone). Headless: 78 passed. Windows PowerShell 5.1 smoke: 3 sheets, 17 formulas, 7 findings. Invoke-ScriptAnalyzer on PromptPilot.Workbook.ps1 and tests/Workbook.Tests.ps1: 0 findings. tools/Build-PortableExe.ps1 -SkipTests: packaged startup passed (run before the function rename; rename covered by the later test run). Not verified: a real Excel-saved workbook, markdownlint binary (heuristics only), live provider run with findings attached, Windows CI (main still 3 commits ahead of origin, now plus uncommitted work).
+- **Progress:** Roadmap progress appended: 43/50 items done, phases 0/0, 7 open-items left -> docs/ROADMAP-PROGRESS.md
+- **Safe to proceed:** yes; all checks green, but eight files are uncommitted on main and nothing is pushed
+- **Next:** Owner reviews and commits the lint pass (git add the eight modified files), pushes main so .github/workflows/windows.yml runs, and tries the digest plus Findings on a real workbook. Engineering after that: roadmap Later step three, the apply-and-iterate loop, which needs an owner decision on ImportExcel vs raw OOXML writing.
+- **Owner:** Commit and push approval; real-workbook trial; decision on how step three writes workbook copies (ImportExcel dependency vs raw OOXML)
+
 ## 2026-12-08 — Committed Excel workbook digest implementation to main (Later: Excel step two (lint pass) next)
 
 - **Did:** Commit f4aab96 on main: PromptPilot.Workbook.ps1, tests/Workbook.Tests.ps1, Core/WPF/XAML routing and hints, Build-PortableExe staging, README, CHANGELOG Unreleased, ROADMAP step one checked. Docs commit 1296fc2 preceded it. Working tree clean apart from untracked .claude/state and a desktop shortcut, neither for commit.

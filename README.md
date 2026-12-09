@@ -169,7 +169,15 @@ formula pattern in R1C1 form with the range it fills, data validations, tables,
 frozen panes and defined names, plus a few sample rows with numbers masked as `#`.
 Amounts, balances and other figures therefore stay on your machine. The same
 20,000-character excerpt limit and truncation notice apply. Encrypted workbooks
-cannot be read. The design behind this is recorded in
+cannot be read.
+
+Before anything is sent, deterministic checks run over the digest on your machine and
+append a **Findings** section: fixed-height ranges that stop growing when rows are added,
+formulas that link row-by-row to another sheet by position, columns that mix formula
+patterns or have typed values inside a formula range, text among numbers, and cached
+error values such as `#DIV/0!`. Each finding names the sheet, range and pattern, never
+the figures, so the model spends its tokens prioritising and explaining rather than
+rediscovering. The design behind this is recorded in
 [docs/EXCEL-SUPPORT.md](docs/EXCEL-SUPPORT.md).
 
 ## Costs and limits
