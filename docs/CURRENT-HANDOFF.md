@@ -2,6 +2,24 @@
 
 > Active operational context only. Newest entry first.
 
+## 2026-12-09 — Recorded the first rc.3 clean-machine run in VALIDATION.md (External release acceptance next)
+
+- **Did:** docs/VALIDATION.md: new section rc.3 clean-machine run 1 (Win10 Pro 22H2 Hyper-V guest, admin, 100% scaling, no-space path; hash, launch, Anthropic key, Refine/Compare/Answer passed; short-request test and answer-quality fields not recorded; SmartScreen absence explained as no Mark of the Web from Copy-VMFile); stale hosted-CI sentence corrected. Roadmap clean-machine gate left unchecked.
+- **Verified:** Owner-reported checklist results from the VM run; no code changed, no tests run.
+- **Progress:** Roadmap progress refreshed (no change): 44/50 items done, phases 0/0, 6 open-items left -> docs/ROADMAP-PROGRESS.md
+- **Safe to proceed:** yes; docs-only commit on main, not pushed
+- **Next:** Revert PromptPilot-Win10 to checkpoint fresh and run the remaining matrix: non-admin user, path with spaces, 150% scaling, browser download of the release ZIP (SmartScreen), cancellation and session restore, rc.2 data-directory upgrade. Then a Windows 11 machine.
+- **Owner:** Push approval for the validation commit; send the release link and checklist to the friend
+
+## 2026-12-09 — Committed and pushed rc.3, published the v1.0.0-rc.3 pre-release, staged the VM for acceptance (External release acceptance next)
+
+- **Did:** Commit 928ffc2 (rc.3 bump and docs/FIRST-RUN-CHECKLIST.md) pushed to main. Published GitHub pre-release v1.0.0-rc.3 at 928ffc2 with the locally built ZIP and .sha256 (notes in ignored build/rc3-release-notes.md). Hyper-V: checkpoint fresh on PromptPilot-Win10 after owner login; ZIP, .sha256 and checklist copied to C:\Users\Public\Downloads\PromptPilot-rc3 in the guest.
+- **Verified:** Windows product checks run 48404458294 on 928ffc2: success (tests, portable build and smoke). GitHub asset digest sha256:13b4bd45...5af70 equals the local build hash. VM integration services all OK. Not verified: the guest run itself; the owner is performing it interactively.
+- **Progress:** Roadmap progress appended: 44/50 items done, phases 0/0, 6 open-items left -> docs/ROADMAP-PROGRESS.md
+- **Safe to proceed:** yes; main clean at 928ffc2 apart from this handoff update
+- **Next:** Collect the owner VM report (FIRST-RUN-CHECKLIST template plus RELEASE.md acceptance items) and record it in docs/VALIDATION.md; then send the release link and checklist to the external tester. Revert to checkpoint fresh before each further scenario (non-admin user, scaling, rc.2 upgrade).
+- **Owner:** Run the checklist in the VM and paste the report; send the release to the friend when satisfied
+
 ## 2026-12-09 — Chose rc.3 from HEAD for acceptance, bumped the version and built the package (External release acceptance next)
 
 - **Did:** Owner delegated the build choice; chose a new 1.0.0-rc.3 from HEAD over the published rc.2 (which lacks the Excel work). data/product.json version 1.0.0-rc.3, fileVersion 1.0.0.2; CHANGELOG Unreleased renamed 1.0.0-rc.3; README, docs/README.md, docs/RELEASE.md, SECURITY.md version references updated. docs/demo.html, docs/index.html, docs/DEMO.md and docs/VALIDATION.md left at rc.2 because they describe dated rc.2 captures and evidence. Built dist/Prompt_Pilot-1.0.0-rc.3-win-x64.zip (SHA-256 13b4bd45dc4335913d67d75e9b26a801dbbbe02550fdf377430aee1e4f55af70). All uncommitted on main, together with docs/FIRST-RUN-CHECKLIST.md.

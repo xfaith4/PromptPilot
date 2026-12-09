@@ -157,6 +157,30 @@
       "next": "Owner confirms VM setup is finished; then Checkpoint-VM PromptPilot-Win10 -SnapshotName fresh, Copy-VMFile the rc.3 ZIP into the guest, run docs/FIRST-RUN-CHECKLIST.md and the RELEASE.md acceptance list, record in docs/VALIDATION.md.",
       "nextLabel": "External release acceptance",
       "owner": "Commit and push the rc.3 bump and checklist; approve publishing v1.0.0-rc.3 as a GitHub pre-release so the friend can download it; confirm VM OOBE is finished"
+    },
+    {
+      "type": "handoff",
+      "recordedAt": "2026-12-09T16:06:52-05:00",
+      "summary": "Committed and pushed rc.3, published the v1.0.0-rc.3 pre-release, staged the VM for acceptance",
+      "did": "Commit 928ffc2 (rc.3 bump and docs/FIRST-RUN-CHECKLIST.md) pushed to main. Published GitHub pre-release v1.0.0-rc.3 at 928ffc2 with the locally built ZIP and .sha256 (notes in ignored build/rc3-release-notes.md). Hyper-V: checkpoint fresh on PromptPilot-Win10 after owner login; ZIP, .sha256 and checklist copied to C:\\Users\\Public\\Downloads\\PromptPilot-rc3 in the guest.",
+      "verified": "Windows product checks run 48404458294 on 928ffc2: success (tests, portable build and smoke). GitHub asset digest sha256:13b4bd45...5af70 equals the local build hash. VM integration services all OK. Not verified: the guest run itself; the owner is performing it interactively.",
+      "progress": "Roadmap progress appended: 44/50 items done, phases 0/0, 6 open-items left -> docs/ROADMAP-PROGRESS.md",
+      "safeToProceed": "yes; main clean at 928ffc2 apart from this handoff update",
+      "next": "Collect the owner VM report (FIRST-RUN-CHECKLIST template plus RELEASE.md acceptance items) and record it in docs/VALIDATION.md; then send the release link and checklist to the external tester. Revert to checkpoint fresh before each further scenario (non-admin user, scaling, rc.2 upgrade).",
+      "nextLabel": "External release acceptance",
+      "owner": "Run the checklist in the VM and paste the report; send the release to the friend when satisfied"
+    },
+    {
+      "type": "handoff",
+      "recordedAt": "2026-12-09T16:31:32-05:00",
+      "summary": "Recorded the first rc.3 clean-machine run in VALIDATION.md",
+      "did": "docs/VALIDATION.md: new section rc.3 clean-machine run 1 (Win10 Pro 22H2 Hyper-V guest, admin, 100% scaling, no-space path; hash, launch, Anthropic key, Refine/Compare/Answer passed; short-request test and answer-quality fields not recorded; SmartScreen absence explained as no Mark of the Web from Copy-VMFile); stale hosted-CI sentence corrected. Roadmap clean-machine gate left unchecked.",
+      "verified": "Owner-reported checklist results from the VM run; no code changed, no tests run.",
+      "progress": "Roadmap progress refreshed (no change): 44/50 items done, phases 0/0, 6 open-items left -> docs/ROADMAP-PROGRESS.md",
+      "safeToProceed": "yes; docs-only commit on main, not pushed",
+      "next": "Revert PromptPilot-Win10 to checkpoint fresh and run the remaining matrix: non-admin user, path with spaces, 150% scaling, browser download of the release ZIP (SmartScreen), cancellation and session restore, rc.2 data-directory upgrade. Then a Windows 11 machine.",
+      "nextLabel": "External release acceptance",
+      "owner": "Push approval for the validation commit; send the release link and checklist to the friend"
     }
   ]
 }

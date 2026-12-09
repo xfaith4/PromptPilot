@@ -257,6 +257,38 @@
         "unestimatedOpenPhases": 0
       },
       "nextItem": "Resolve GitHub Models live catalog response and verify generation with account-appropriate pricing."
+    },
+    {
+      "recordedAt": "2026-12-09T16:31:32-05:00",
+      "commit": "928ffc2",
+      "dirty": true,
+      "roadmap": "ROADMAP.md",
+      "parseState": "pending",
+      "status": "available",
+      "reason": null,
+      "basis": "checklist",
+      "marks": null,
+      "items": {
+        "completed": 44,
+        "open": 6,
+        "total": 50,
+        "percentComplete": 88.0
+      },
+      "releases": {
+        "total": 0,
+        "complete": 0
+      },
+      "phases": {
+        "total": 0,
+        "complete": 0,
+        "open": 0
+      },
+      "weight": {
+        "basis": "open-items",
+        "remaining": 6.0,
+        "unestimatedOpenPhases": 0
+      },
+      "nextItem": "Resolve GitHub Models live catalog response and verify generation with account-appropriate pricing."
     }
   ]
 }

@@ -3,6 +3,7 @@
 Figures below are as recorded for rc.2. Since then the native suite has grown to 93 tests
 (Excel workbook digest and lint, 2026-12-08) and the Windows CI workflow has completed on
 GitHub-hosted runners; see [ROADMAP.md](../ROADMAP.md) for the current acceptance gates.
+The first rc.3 clean-machine run is recorded in its own section below.
 
 ## Saved-key loading correction (2026-10-18)
 
@@ -84,6 +85,39 @@ Owner settings hashes matched before/after isolated verification. Encrypted key
 copies were removed from owned fixtures after use. No real user session prompt was
 sent, no default was promoted in owner settings and no scheduled task was installed.
 
+## rc.3 clean-machine run 1 (2026-12-09)
+
+Artifact: `Prompt_Pilot-1.0.0-rc.3-win-x64.zip`, SHA-256
+`13b4bd45dc4335913d67d75e9b26a801dbbbe02550fdf377430aee1e4f55af70`, the same file
+published as the v1.0.0-rc.3 pre-release. Hosted Windows CI passed on its commit
+(928ffc2) before publication.
+
+Environment: a freshly installed Hyper-V guest, Windows 10 Pro 22H2, no developer
+modules, local administrator account, 100% display scaling, ZIP extracted to a path
+without spaces. The ZIP was copied in from the host rather than downloaded.
+
+| Check | Result |
+| --- | --- |
+| SHA-256 matches the published `.sha256` | Passed |
+| First launch from **Start Prompt Pilot.cmd** | Passed |
+| Key setup, Anthropic `claude-sonnet-5-5` | Passed |
+| Refine, Compare, Answer workflow | Passed; tester did not get stuck |
+| Short-request test | Not recorded |
+| SmartScreen prompt | Not shown; not meaningful here (see below) |
+
+Tester's judgement: the refined prompt was better formatted and more thorough than the
+original. Answer quality and willingness to reuse were not recorded.
+
+The missing SmartScreen prompt is expected for this run and is not evidence about
+downloaded copies: a file copied into the guest by Hyper-V carries no Mark of the Web,
+so SmartScreen never evaluates it. A browser download is needed to observe that path.
+
+Not covered by this run, and still required by the clean-machine gate: a second
+machine, Windows 11, a non-admin user, a path containing spaces, redirected or OneDrive
+AppData, 125/150/200% scaling, cancellation, session restore and upgrade from rc.1
+and rc.2 data directories. The tester was the maintainer, so this is not external
+beta evidence.
+
 ## Distribution and remaining acceptance
 
 The optional discovery-only scheduled task passed **WhatIf** validation, which is
@@ -93,6 +127,7 @@ ZIP/checksum/launcher evidence are retained under build/ and the package manifes
 Windows UI Automation also opened the Models dialog in the actual compiled EXE,
 verified paid evaluations were initially off and closed its isolated test process.
 
-Hosted CI execution, clean Windows installation/upgrade, broader beta usefulness,
-trusted signing/public distribution and GitHub Models live acceptance remain open
-in ROADMAP.md. No commit, push or stable public release is claimed.
+Hosted Windows CI now runs on every push to main. Full clean Windows
+installation/upgrade acceptance, broader beta usefulness, trusted signing/public
+distribution and GitHub Models live acceptance remain open in ROADMAP.md. No stable
+public release is claimed.
