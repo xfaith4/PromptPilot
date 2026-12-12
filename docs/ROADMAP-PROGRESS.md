@@ -4,32 +4,32 @@
 
 ## Current position
 
-As of 2026-12-09T16:31:32-05:00, commit `928ffc2` +dirty, from `ROADMAP.md`.
+As of 2026-12-09T21:33:09-05:00, commit `250c733` +dirty, from `ROADMAP.md`.
 
 | Measure | Value |
 | --- | --- |
-| Items completed | 44 of 50 (88%) |
-| Items open | 6 |
+| Items completed | 45 of 57 (78.9%) |
+| Items open | 12 |
 | Releases complete | 0 of 0 |
 | Phases complete | 0 of 0 |
-| Weighted work left | 6 open items (no work-unit estimates) |
+| Weighted work left | 12 open items (no work-unit estimates) |
 | Next item | Resolve GitHub Models live catalog response and verify generation with account-appropriate pricing. |
 
 ## Since the previous snapshot
 
-Compared with 12/09/2026 06:41:45 (commit `61834c0` +dirty):
+Compared with 12/09/2026 16:31:32 (commit `928ffc2` +dirty):
 
-- Items completed: 0
-- Items open: 0
+- Items completed: +1
+- Items open: +6
 - Phases completed: 0
-- Weighted work left: 0
-- No roadmap items or phases were completed in this interval.
+- Weighted work left: +6
 
 ## History
 
 | Recorded | Commit | Basis | Done | Open | Phases | Weight left | Done change |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 2026-12-09T16:31:32-05:00 | `928ffc2` +dirty | checklist | 44 | 6 | 0/0 | 6 (open-items) | 0 |
+| 2026-12-09T21:33:09-05:00 | `250c733` +dirty | checklist | 45 | 12 | 0/0 | 12 (open-items) | +1 |
+| 12/09/2026 16:31:32 | `928ffc2` +dirty | checklist | 44 | 6 | 0/0 | 6 (open-items) | 0 |
 | 12/09/2026 06:41:45 | `61834c0` +dirty | checklist | 44 | 6 | 0/0 | 6 (open-items) | 0 |
 | 12/09/2026 00:01:34 | `d4a43ae` +dirty | checklist | 44 | 6 | 0/0 | 6 (open-items) | +1 |
 | 12/08/2026 22:58:48 | `d4a43ae` +dirty | checklist | 43 | 7 | 0/0 | 7 (open-items) | 0 |

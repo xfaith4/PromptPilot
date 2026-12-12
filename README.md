@@ -183,10 +183,12 @@ formula pattern in R1C1 form with the range it fills, data validations, tables,
 frozen panes and defined names, plus a few sample rows with numbers masked as `#`.
 Amounts, balances and other figures therefore stay on your machine. The same
 20,000-character excerpt limit and truncation notice apply. Encrypted workbooks
-cannot be read.
+cannot be read. When a workbook's digest is larger than the limit, sheet detail is
+trimmed first (sample rows, then notes, validations and formula patterns) and the
+digest says what was left out.
 
 Before anything is sent, deterministic checks run over the digest on your machine and
-append a **Findings** section: fixed-height ranges that stop growing when rows are added,
+put a **Findings** section at the top, which is never trimmed: fixed-height ranges that stop growing when rows are added,
 formulas that link row-by-row to another sheet by position, columns that mix formula
 patterns or have typed values inside a formula range, text among numbers, and cached
 error values such as `#DIV/0!`. Each finding names the sheet, range and pattern, never

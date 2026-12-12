@@ -2,6 +2,24 @@
 
 > Active operational context only. Newest entry first.
 
+## 2026-12-09 — Workbook engine item 1: fast R1C1 conversion, Findings first with budget trimming, trial-shaped fixture (Workbook engine item 2 (Regions) next)
+
+- **Did:** PromptPilot.Workbook.ps1: ConvertTo-PilotR1C1 is one precompiled named-group regex walked with a StringBuilder (no script blocks); Read-PilotWorksheet reads cells inline; Findings first; Get-PilotWorkbookDigest -MaxCharacters trims sheet detail by level 0-5, returns DetailLevel; Read-PilotWorkbookAttachment passes the limit. tests/TestHelpers.ps1: Write-PilotTestXlsx and New-PilotTrialShapeWorkbook (11 sheets, 5,613 per-cell formulas). tests/Workbook.Tests.ps1: +4 R1C1 cases, Findings-first test, 6 fixture tests (time ceiling 12 s, false-alarm baseline 8). Prompt_Pilot.Wpf.ps1 summary text. README, CHANGELOG (Unreleased), docs/EXCEL-SUPPORT.md, ROADMAP item 1 annotated, not checked. All uncommitted.
+- **Verified:** pwsh -STA tests/Invoke-Tests.ps1: 103 passed. Headless: 88 passed, 15 not run (WindowsUI). Fixture digest 21.4 s -> 2.3 s (pwsh 7), 2.5 s (PS 5.1). New converter differential vs HEAD over 75 edge cases: 1 difference, an old bug (range starting at its own cell), now tested. Digest text byte-identical to the old version before reordering. Invoke-ScriptAnalyzer -Severity Warning,Error: Workbook.ps1 and Workbook.Tests.ps1 clean; TestHelpers one new ShouldProcess note matching the existing helper. Build-PortableExe -SkipTests: packaged startup passed. NOT verified: under 5 s on the real trial workbook (file not found on this machine).
+- **Progress:** Roadmap progress refreshed (no change): 45/57 items done, phases 0/0, 12 open-items left -> docs/ROADMAP-PROGRESS.md
+- **Safe to proceed:** yes; suite green, but work is uncommitted and item 1 stays open until timed on the trial workbook
+- **Next:** Owner times the trial workbook (one-liner in the report); if under 5 s, check item 1. Then Workbook engine item 2 (Regions): split sheets into blocks with their own header rows; the fixture false-alarm test goes from 8 to 0.
+- **Owner:** Commit/push approval for this run and the earlier docs/roadmap changes; time the trial workbook; confirm engine plan order
+
+## 2026-12-09 — Ran the workbook digest on a real workbook and planned the Workbook structure engine release (Workbook structure engine next)
+
+- **Did:** Read-only trial of Get-PilotWorkbookDigest on the owner's private 11-sheet household budget (outside the repo; output in ignored build/real-trial; source hash unchanged). docs/EXCEL-SUPPORT.md: Real-workbook trial and Direction sections. ROADMAP.md: new Workbook structure engine (planned) release with the trial checked and six open items; step three re-sequenced after logic compare. Uncommitted; local commit 250c733 still unpushed.
+- **Verified:** Digest 45 s with or without lint; 37,492 chars (excerpt limit 20,000, Findings last so truncated first); 45 findings, about 15 real and about 20 stacked-region false alarms by manual reading; ConvertTo-PilotR1C1 measured at 5.7 ms per call. No code changed, no tests run.
+- **Progress:** Roadmap progress appended: 45/57 items done, phases 0/0, 12 open-items left -> docs/ROADMAP-PROGRESS.md
+- **Safe to proceed:** yes; docs and roadmap only
+- **Next:** Workbook engine item 1: add a sanitized synthetic fixture reproducing the trial shapes (stacked regions, hand-wired offsets, three-item logic), then rewrite the ConvertTo-PilotR1C1 evaluators without script blocks and move Findings first with budget-aware trimming; target under 5 s on the trial workbook.
+- **Owner:** Push approval for 250c733 and the roadmap/docs changes; confirm the engine plan order
+
 ## 2026-12-09 — Recorded the first rc.3 clean-machine run in VALIDATION.md (External release acceptance next)
 
 - **Did:** docs/VALIDATION.md: new section rc.3 clean-machine run 1 (Win10 Pro 22H2 Hyper-V guest, admin, 100% scaling, no-space path; hash, launch, Anthropic key, Refine/Compare/Answer passed; short-request test and answer-quality fields not recorded; SmartScreen absence explained as no Mark of the Web from Copy-VMFile); stale hosted-CI sentence corrected. Roadmap clean-machine gate left unchecked.

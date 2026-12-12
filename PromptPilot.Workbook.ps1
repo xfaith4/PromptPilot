@@ -24,9 +24,11 @@ function Get-PilotColumnName {
     return $name
 }
 
+$script:PilotCellAddressRegex = [regex]::new('^\$?([A-Za-z]{1,3})\$?(\d{1,7})$', [Text.RegularExpressions.RegexOptions]::Compiled -bor [Text.RegularExpressions.RegexOptions]::CultureInvariant)
+
 function ConvertTo-PilotCellAddress {
     param([string]$Reference)
-    $match = [regex]::Match($Reference, '^\$?([A-Za-z]{1,3})\$?(\d{1,7})$')
+    $match = $script:PilotCellAddressRegex.Match($Reference)
     if (-not $match.Success) { return $null }
     return @{ Column = (Get-PilotColumnIndex $match.Groups[1].Value); Row = [int]$match.Groups[2].Value }
 }
@@ -53,49 +55,72 @@ function Format-PilotRange {
     return $start + ':' + (Get-PilotColumnName $LastColumn) + $LastRow
 }
 
+# One pass over the formula. Alternatives, tried left to right at each position:
+#   lit    a string literal or quoted sheet name, copied unchanged
+#   cell   A1-style cell reference                 ($?col)($?row)
+#   cols   whole-column range such as A:C or $A:$A
+#   rows   whole-row range such as 1:1 or $2:$4
+# The look-arounds are the ones the earlier three-pass version used, so the output is identical.
+$script:PilotR1C1Regex = [regex]::new(
+    '(?<lit>"[^"]*"|''[^'']*'')' +
+    '|(?<![A-Za-z0-9_.])(?<cca>\$?)(?<ccl>[A-Z]{1,3})(?<cra>\$?)(?<crn>\d{1,7})(?![A-Za-z0-9_(])' +
+    '|(?<![A-Za-z0-9_.\]])(?<k1a>\$?)(?<k1>[A-Z]{1,3}):(?<k2a>\$?)(?<k2>[A-Z]{1,3})(?![A-Za-z0-9_(])' +
+    '|(?<![A-Za-z0-9_.\]])(?<w1a>\$?)(?<w1>\d{1,7}):(?<w2a>\$?)(?<w2>\d{1,7})(?![A-Za-z0-9_(])',
+    [Text.RegularExpressions.RegexOptions]::Compiled -bor [Text.RegularExpressions.RegexOptions]::CultureInvariant)
+
 function ConvertTo-PilotR1C1 {
     <#
     .SYNOPSIS
         Rewrites an A1-style formula relative to the cell that holds it, so identical fill-down formulas compare equal.
+    .NOTES
+        Runs once per non-shared formula, so it is the hot path of the digest. It walks the matches of one precompiled
+        regex and appends to a StringBuilder: no script-block evaluators and no nested function calls, which cost about
+        4 ms per formula before.
     #>
-    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', '', Justification = 'Row and Column are read by the nested match evaluators.')]
     param([string]$Formula, [int]$Row, [int]$Column)
     if ([string]::IsNullOrEmpty($Formula)) { return $Formula }
-    $rowPart = {
-        param([bool]$Absolute, [int]$Target)
-        if ($Absolute) { return 'R' + $Target }
-        $delta = $Target - $Row
-        if ($delta -eq 0) { return 'R' }
-        return 'R[' + $delta + ']'
+    $matchSet = $script:PilotR1C1Regex.Matches($Formula)
+    if ($matchSet.Count -eq 0) { return $Formula }
+    $builder = [Text.StringBuilder]::new($Formula.Length + 16)
+    $position = 0
+    foreach ($m in $matchSet) {
+        $null = $builder.Append($Formula, $position, $m.Index - $position)
+        $position = $m.Index + $m.Length
+        $groups = $m.Groups
+        if ($groups['lit'].Success) { $null = $builder.Append($m.Value); continue }
+        if ($groups['ccl'].Success) {
+            # Row part, then column part: R[-1]C[2].
+            $target = [int]$groups['crn'].Value
+            if ($groups['cra'].Length -gt 0) { $null = $builder.Append('R').Append($target) }
+            elseif ($target -eq $Row) { $null = $builder.Append('R') }
+            else { $null = $builder.Append('R[').Append($target - $Row).Append(']') }
+            $target = 0
+            foreach ($ch in $groups['ccl'].Value.ToCharArray()) { $target = ($target * 26) + ([int]$ch - 64) }
+            if ($groups['cca'].Length -gt 0) { $null = $builder.Append('C').Append($target) }
+            elseif ($target -eq $Column) { $null = $builder.Append('C') }
+            else { $null = $builder.Append('C[').Append($target - $Column).Append(']') }
+            continue
+        }
+        if ($groups['k1'].Success) {
+            foreach ($side in @('k1', 'k2')) {
+                if ($side -eq 'k2') { $null = $builder.Append(':') }
+                $target = 0
+                foreach ($ch in $groups[$side].Value.ToCharArray()) { $target = ($target * 26) + ([int]$ch - 64) }
+                if ($groups[$side + 'a'].Length -gt 0) { $null = $builder.Append('C').Append($target) }
+                elseif ($target -eq $Column) { $null = $builder.Append('C') }
+                else { $null = $builder.Append('C[').Append($target - $Column).Append(']') }
+            }
+            continue
+        }
+        foreach ($side in @('w1', 'w2')) {
+            if ($side -eq 'w2') { $null = $builder.Append(':') }
+            $target = [int]$groups[$side].Value
+            if ($groups[$side + 'a'].Length -gt 0) { $null = $builder.Append('R').Append($target) }
+            elseif ($target -eq $Row) { $null = $builder.Append('R') }
+            else { $null = $builder.Append('R[').Append($target - $Row).Append(']') }
+        }
     }
-    $columnPart = {
-        param([bool]$Absolute, [int]$Target)
-        if ($Absolute) { return 'C' + $Target }
-        $delta = $Target - $Column
-        if ($delta -eq 0) { return 'C' }
-        return 'C[' + $delta + ']'
-    }
-    $cellPattern = '(?<![A-Za-z0-9_.])(\$?)([A-Z]{1,3})(\$?)(\d{1,7})(?![A-Za-z0-9_(])'
-    $columnRangePattern = '(?<![A-Za-z0-9_.\]])(\$?)([A-Z]{1,3}):(\$?)([A-Z]{1,3})(?![A-Za-z0-9_(])'
-    $rowRangePattern = '(?<![A-Za-z0-9_.\]])(\$?)(\d{1,7}):(\$?)(\d{1,7})(?![A-Za-z0-9_(])'
-    $builder = [Text.StringBuilder]::new()
-    # Leave string literals and quoted sheet names untouched; convert only the code between them.
-    foreach ($segment in [regex]::Split($Formula, '("[^"]*"|''[^'']*'')')) {
-        if ($segment.Length -gt 1 -and ($segment[0] -eq '"' -or $segment[0] -eq [char]39)) { $null = $builder.Append($segment); continue }
-        $converted = [regex]::Replace($segment, $cellPattern, [Text.RegularExpressions.MatchEvaluator]{
-                param($m)
-                return (& $rowPart ($m.Groups[3].Value -eq '$') ([int]$m.Groups[4].Value)) + (& $columnPart ($m.Groups[1].Value -eq '$') (Get-PilotColumnIndex $m.Groups[2].Value))
-            })
-        $converted = [regex]::Replace($converted, $columnRangePattern, [Text.RegularExpressions.MatchEvaluator]{
-                param($m)
-                return (& $columnPart ($m.Groups[1].Value -eq '$') (Get-PilotColumnIndex $m.Groups[2].Value)) + ':' + (& $columnPart ($m.Groups[3].Value -eq '$') (Get-PilotColumnIndex $m.Groups[4].Value))
-            })
-        $converted = [regex]::Replace($converted, $rowRangePattern, [Text.RegularExpressions.MatchEvaluator]{
-                param($m)
-                return (& $rowPart ($m.Groups[1].Value -eq '$') ([int]$m.Groups[2].Value)) + ':' + (& $rowPart ($m.Groups[3].Value -eq '$') ([int]$m.Groups[4].Value))
-            })
-        $null = $builder.Append($converted)
-    }
+    $null = $builder.Append($Formula, $position, $Formula.Length - $position)
     return $builder.ToString()
 }
 
@@ -226,25 +251,34 @@ function Read-PilotWorksheet {
         $rowNumber = 0
         if ($row.HasAttribute('r')) { $rowNumber = [int]$row.GetAttribute('r') } else { $rowNumber = $sheet.MaxRow + 1 }
         $cells = @{}
-        foreach ($cell in @(Get-PilotXmlChildSet $row 'c')) {
-            $address = ConvertTo-PilotCellAddress $cell.GetAttribute('r')
-            if ($null -eq $address) { continue }
+        # Per-cell hot loop: child elements and the cell address are read inline rather than through helper functions,
+        # which dominated the cost on workbooks with thousands of cells.
+        foreach ($cell in $row.ChildNodes) {
+            if ($cell.NodeType -ne [Xml.XmlNodeType]::Element -or $cell.LocalName -ne 'c') { continue }
+            $addressMatch = $script:PilotCellAddressRegex.Match($cell.GetAttribute('r'))
+            if (-not $addressMatch.Success) { continue }
+            $cellColumn = 0
+            foreach ($ch in $addressMatch.Groups[1].Value.ToUpperInvariant().ToCharArray()) { $cellColumn = ($cellColumn * 26) + ([int]$ch - 64) }
+            $cellRow = [int]$addressMatch.Groups[2].Value
             $sheet.CellCount++
-            if ($address.Column -gt $sheet.MaxColumn) { $sheet.MaxColumn = $address.Column }
+            if ($cellColumn -gt $sheet.MaxColumn) { $sheet.MaxColumn = $cellColumn }
+            $valueNode = $null; $formulaNode = $null; $inline = $null
+            foreach ($child in $cell.ChildNodes) {
+                if ($child.NodeType -ne [Xml.XmlNodeType]::Element) { continue }
+                switch ($child.LocalName) { 'v' { $valueNode = $child } 'f' { $formulaNode = $child } 'is' { $inline = $child } }
+            }
             $type = $cell.GetAttribute('t')
-            $valueNode = Get-PilotXmlChild $cell 'v'
             $rawValue = $(if ($null -ne $valueNode) { $valueNode.InnerText } else { '' })
             $value = $rawValue
             $kind = 'number'
             switch ($type) {
                 's' { $kind = 'text'; $index = 0; if ([int]::TryParse($rawValue, [ref]$index) -and $index -ge 0 -and $index -lt $SharedStrings.Count) { $value = $SharedStrings[$index] } else { $value = '' } }
-                'inlineStr' { $kind = 'text'; $inline = Get-PilotXmlChild $cell 'is'; $value = $(if ($null -ne $inline) { $inline.InnerText } else { '' }) }
+                'inlineStr' { $kind = 'text'; $value = $(if ($null -ne $inline) { $inline.InnerText } else { '' }) }
                 'str' { $kind = 'text' }
                 'b' { $kind = 'text'; $value = $(if ($rawValue -eq '1') { 'TRUE' } else { 'FALSE' }) }
                 'e' { $kind = 'error' }
                 default { if ($rawValue -eq '') { $kind = 'empty' } }
             }
-            $formulaNode = Get-PilotXmlChild $cell 'f'
             $hasFormula = $false
             $cellPattern = ''
             if ($null -ne $formulaNode) {
@@ -252,12 +286,12 @@ function Read-PilotWorksheet {
                 $formulaText = $formulaNode.InnerText
                 $sharedIndex = $formulaNode.GetAttribute('si')
                 if ($formulaText -ne '') {
-                    $pattern = '=' + (ConvertTo-PilotR1C1 $formulaText $address.Row $address.Column)
+                    $pattern = '=' + (ConvertTo-PilotR1C1 $formulaText $cellRow $cellColumn)
                     $cellPattern = $pattern
                     if ($formulaNode.GetAttribute('t') -eq 'shared' -and $sharedIndex -ne '') { $sharedPatterns[$sharedIndex] = $pattern }
                     $range = $null
                     if ($formulaNode.GetAttribute('t') -eq 'shared' -and $formulaNode.GetAttribute('ref') -ne '') { $range = ConvertTo-PilotRangeInfo $formulaNode.GetAttribute('ref') }
-                    if ($null -eq $range) { $range = @{ FirstColumn = $address.Column; LastColumn = $address.Column; FirstRow = $address.Row; LastRow = $address.Row; Count = 1 } }
+                    if ($null -eq $range) { $range = @{ FirstColumn = $cellColumn; LastColumn = $cellColumn; FirstRow = $cellRow; LastRow = $cellRow; Count = 1 } }
                     if ($sheet.Formulas.ContainsKey($pattern)) {
                         $group = $sheet.Formulas[$pattern]
                         $group.Count += $range.Count
@@ -270,7 +304,7 @@ function Read-PilotWorksheet {
                 elseif ($sharedIndex -ne '' -and $sharedPatterns.ContainsKey($sharedIndex)) { $cellPattern = $sharedPatterns[$sharedIndex] }
             }
             if ($kind -eq 'empty' -and -not $hasFormula) { continue }
-            $cells[$address.Column] = @{ Kind = $kind; Value = $value; Formula = $hasFormula; Pattern = $cellPattern }
+            $cells[$cellColumn] = @{ Kind = $kind; Value = $value; Formula = $hasFormula; Pattern = $cellPattern }
         }
         if ($cells.Count -gt 0) {
             $sheet.Rows[$rowNumber] = $cells
@@ -392,11 +426,12 @@ function Get-PilotWorkbookDigest {
         Reads the OOXML package directly. Emits sheet inventory, header rows, author note rows, formula patterns in R1C1
         form with the range each fills, data validations, tables, defined names and a short masked sample of values.
         Amounts are masked by default so finance workbooks can be described to a model without sending balances.
-        A Findings section at the end lists what the deterministic lint checks (Get-PilotWorkbookLint) flagged.
+        A Findings section first lists what the deterministic lint checks (Get-PilotWorkbookLint) flagged. With
+        -MaxCharacters, sheet detail is trimmed level by level until the text fits; findings are never trimmed.
     #>
     param([Parameter(Mandatory)][string]$Path, [int]$SnapshotRows = 3, [bool]$MaskValues = $true,
         [int]$MaxPatternsPerSheet = 40, [int]$MaxCellsPerSheet = 250000, [int]$MaxValidationsPerSheet = 20,
-        [bool]$Lint = $true, [int]$MaxFindings = 40)
+        [bool]$Lint = $true, [int]$MaxFindings = 40, [int]$MaxCharacters = 0)
     $file = Get-Item -LiteralPath $Path -ErrorAction Stop
     $archive = $null
     try {
@@ -438,18 +473,27 @@ function Get-PilotWorkbookDigest {
     }
     finally { if ($null -ne $archive) { $archive.Dispose() } }
 
-    $lines = [Collections.Generic.List[string]]::new()
-    $lines.Add(('Workbook digest: {0} ({1:N0} KB; {2} sheets; {3:N0} formulas; {4} tables; {5} defined names; {6})' -f $file.Name, [Math]::Ceiling($file.Length / 1024), $sheets.Count, $totalFormulas, $totalTables, $definedNames.Count, $(if ($MaskValues) { 'numbers masked as #' } else { 'values unmasked' })))
-    $lines.Add('Structure only: each sheet lists its header row, note rows, every distinct formula pattern in R1C1 form with the range it fills, validations and a few sample rows.' + $(if ($Lint) { ' A Findings section at the end lists what deterministic checks flagged (fragile references, inconsistent formula columns, text among numbers, error values).' } else { '' }))
-    if ($definedNames.Count -gt 0) {
-        $lines.Add('Defined names:')
-        foreach ($name in ($definedNames | Select-Object -First 30)) { $lines.Add('  ' + $name.Name + ' = ' + (Format-PilotDigestText $name.Refers 80)) }
-        if ($definedNames.Count -gt 30) { $lines.Add('  ... ' + ($definedNames.Count - 30) + ' more defined names') }
+    $findings = @()
+    if ($Lint) { $findings = @(Get-PilotWorkbookLint -Sheets $sheets -MaskValues $MaskValues) }
+    $head = [Collections.Generic.List[string]]::new()
+    $head.Add(('Workbook digest: {0} ({1:N0} KB; {2} sheets; {3:N0} formulas; {4} tables; {5} defined names; {6})' -f $file.Name, [Math]::Ceiling($file.Length / 1024), $sheets.Count, $totalFormulas, $totalTables, $definedNames.Count, $(if ($MaskValues) { 'numbers masked as #' } else { 'values unmasked' })))
+    $head.Add('Structure only: each sheet lists its header row, note rows, every distinct formula pattern in R1C1 form with the range it fills, validations and a few sample rows.' + $(if ($Lint) { ' A Findings section comes first and lists what deterministic checks flagged (fragile references, inconsistent formula columns, text among numbers, error values).' } else { '' }))
+    $findingLines = [Collections.Generic.List[string]]::new()
+    if ($findings.Count -gt 0) {
+        $findingLines.Add('')
+        $findingLines.Add('## Findings (' + $findings.Count + ' from deterministic checks; prioritise and explain rather than re-derive)')
+        foreach ($finding in ($findings | Select-Object -First $MaxFindings)) { $findingLines.Add('  ' + $finding.Text) }
+        if ($findings.Count -gt $MaxFindings) { $findingLines.Add('  ... ' + ($findings.Count - $MaxFindings) + ' more findings') }
     }
+    $nameLines = @(foreach ($name in $definedNames) { '  ' + $name.Name + ' = ' + (Format-PilotDigestText $name.Refers 80) })
+    $sheetParts = [Collections.Generic.List[object]]::new()
     foreach ($sheet in $sheets) {
         $data = $sheet.Data
-        $lines.Add('')
-        $lines.Add('## Sheet "' + $sheet.Name + '"' + $(if ($sheet.Hidden) { ' [hidden]' } else { '' }))
+        $part = @{
+            Heading = ('## Sheet "' + $sheet.Name + '"' + $(if ($sheet.Hidden) { ' [hidden]' } else { '' })); Facts = ''; Tables = [Collections.Generic.List[string]]::new()
+            Header = ''; Notes = [Collections.Generic.List[string]]::new(); Patterns = [Collections.Generic.List[string]]::new(); PatternTotal = $data.Formulas.Count
+            Validations = [Collections.Generic.List[string]]::new(); ValidationTotal = $data.Validations.Count; Samples = [Collections.Generic.List[string]]::new()
+        }
         $facts = [Collections.Generic.List[string]]::new()
         $facts.Add($(if ($data.Dimension) { 'range ' + $data.Dimension } else { 'range ' + (Format-PilotRange 1 1 ([Math]::Max(1, $data.MaxColumn)) ([Math]::Max(1, $data.MaxRow))) }))
         $facts.Add(('{0:N0} rows x {1} columns used' -f $data.MaxRow, $data.MaxColumn))
@@ -460,76 +504,120 @@ function Get-PilotWorkbookDigest {
         if ($data.MergedRanges -gt 0) { $facts.Add($data.MergedRanges.ToString() + ' merged ranges') }
         if ($data.ConditionalFormats -gt 0) { $facts.Add($data.ConditionalFormats.ToString() + ' conditional formats') }
         if ($data.ScanStoppedAtRow -gt 0) { $facts.Add('scan stopped after row ' + $data.ScanStoppedAtRow) }
-        $lines.Add(($facts -join '; '))
-        foreach ($table in $sheet.Tables) { $lines.Add('Table ' + $table.Name + ' (' + $table.Range + ')') }
+        $part.Facts = ($facts -join '; ')
+        foreach ($table in $sheet.Tables) { $part.Tables.Add('Table ' + $table.Name + ' (' + $table.Range + ')') }
         $headerRow = Get-PilotHeaderRow $data
-        $notes = [Collections.Generic.List[string]]::new()
         foreach ($rowNumber in $data.Rows.Keys) {
             $cells = $data.Rows[$rowNumber]
-            $textCells = @($cells.Values | Where-Object { $_.Kind -eq 'text' -and -not $_.Formula -and ([string]$_.Value).Trim() -ne '' })
             if ($rowNumber -eq $headerRow) {
                 $columns = @($cells.Keys | Sort-Object)
                 $headers = @(foreach ($column in ($columns | Select-Object -First 30)) { Format-PilotDigestText ([string]$cells[$column].Value) 40 })
-                $lines.Add('Header (row ' + $rowNumber + '): ' + ($headers -join ' | ') + $(if ($columns.Count -gt 30) { ' | ... ' + ($columns.Count - 30) + ' more' } else { '' }))
+                $part.Header = 'Header (row ' + $rowNumber + '): ' + ($headers -join ' | ') + $(if ($columns.Count -gt 30) { ' | ... ' + ($columns.Count - 30) + ' more' } else { '' })
                 continue
             }
-            if ($cells.Count -eq 1 -and $textCells.Count -eq 1 -and ([string]$textCells[0].Value).Trim().Length -ge 25 -and $notes.Count -lt 5) {
-                $notes.Add('  row ' + $rowNumber + ': "' + (Format-PilotDigestText ([string]$textCells[0].Value) 160) + '"')
+            if ($cells.Count -ne 1 -or $part.Notes.Count -ge 5) { continue }
+            $only = @($cells.Values)[0]
+            if ($only.Kind -eq 'text' -and -not $only.Formula -and ([string]$only.Value).Trim().Length -ge 25) {
+                $part.Notes.Add('  row ' + $rowNumber + ': "' + (Format-PilotDigestText ([string]$only.Value) 160) + '"')
             }
         }
-        if ($notes.Count -gt 0) { $lines.Add('Notes:'); foreach ($note in $notes) { $lines.Add($note) } }
-        if ($data.Formulas.Count -gt 0) {
-            $lines.Add('Formulas (' + $data.Formulas.Count + ' distinct pattern' + $(if ($data.Formulas.Count -ne 1) { 's' } else { '' }) + '):')
-            $groups = @($data.Formulas.Values | Sort-Object -Property @{ Expression = { $_.FirstColumn } }, @{ Expression = { $_.FirstRow } }, @{ Expression = { $_.Order } })
-            foreach ($group in ($groups | Select-Object -First $MaxPatternsPerSheet)) {
-                $range = Format-PilotRange $group.FirstColumn $group.FirstRow $group.LastColumn $group.LastRow
-                $lines.Add('  ' + $range + ' (' + $group.Count + ' cell' + $(if ($group.Count -ne 1) { 's' } else { '' }) + '): ' + (Format-PilotDigestText $group.Pattern 200))
-            }
-            if ($groups.Count -gt $MaxPatternsPerSheet) { $lines.Add('  ... ' + ($groups.Count - $MaxPatternsPerSheet) + ' more formula patterns') }
+        $groups = @($data.Formulas.Values | Sort-Object -Property @{ Expression = { $_.FirstColumn } }, @{ Expression = { $_.FirstRow } }, @{ Expression = { $_.Order } })
+        foreach ($group in ($groups | Select-Object -First $MaxPatternsPerSheet)) {
+            $range = Format-PilotRange $group.FirstColumn $group.FirstRow $group.LastColumn $group.LastRow
+            $part.Patterns.Add('  ' + $range + ' (' + $group.Count + ' cell' + $(if ($group.Count -ne 1) { 's' } else { '' }) + '): ' + (Format-PilotDigestText $group.Pattern 200))
         }
-        if ($data.Validations.Count -gt 0) {
-            $lines.Add('Validations:')
-            foreach ($validation in ($data.Validations | Select-Object -First $MaxValidationsPerSheet)) {
-                $rule = $validation.Formula1
-                if ($validation.Formula2) { $rule += ' .. ' + $validation.Formula2 }
-                if ($validation.Operator) { $rule = $validation.Operator + ' ' + $rule }
-                $lines.Add('  ' + $(if ($validation.Type) { $validation.Type } else { 'any' }) + ' ' + $validation.Range + ': ' + (Format-PilotDigestText $rule 120))
-            }
-            if ($data.Validations.Count -gt $MaxValidationsPerSheet) { $lines.Add('  ... ' + ($data.Validations.Count - $MaxValidationsPerSheet) + ' more validations') }
+        foreach ($validation in ($data.Validations | Select-Object -First $MaxValidationsPerSheet)) {
+            $rule = $validation.Formula1
+            if ($validation.Formula2) { $rule += ' .. ' + $validation.Formula2 }
+            if ($validation.Operator) { $rule = $validation.Operator + ' ' + $rule }
+            $part.Validations.Add('  ' + $(if ($validation.Type) { $validation.Type } else { 'any' }) + ' ' + $validation.Range + ': ' + (Format-PilotDigestText $rule 120))
         }
         if ($SnapshotRows -gt 0) {
             $sampleRows = @($data.Rows.Keys | Where-Object { $_ -gt $headerRow } | Select-Object -First $SnapshotRows)
             if ($sampleRows.Count -gt 0) {
-                $lines.Add('Sample rows' + $(if ($MaskValues) { ' (numbers masked as #)' } else { '' }) + ':')
+                $part.Samples.Add('Sample rows' + $(if ($MaskValues) { ' (numbers masked as #)' } else { '' }) + ':')
                 foreach ($rowNumber in $sampleRows) {
                     $cells = $data.Rows[$rowNumber]
                     $firstColumn = [int]($cells.Keys | Measure-Object -Minimum).Minimum
                     $lastColumn = [int]([Math]::Min(($cells.Keys | Measure-Object -Maximum).Maximum, $firstColumn + 29))
                     $values = @(for ($column = $firstColumn; $column -le $lastColumn; $column++) { if ($cells.ContainsKey($column)) { Format-PilotCellValue $cells[$column] $MaskValues } else { '' } })
-                    $lines.Add('  row ' + $rowNumber + ' from ' + (Get-PilotColumnName $firstColumn) + ': ' + ($values -join ' | '))
+                    $part.Samples.Add('  row ' + $rowNumber + ' from ' + (Get-PilotColumnName $firstColumn) + ': ' + ($values -join ' | '))
                 }
             }
         }
+        $sheetParts.Add($part)
     }
-    $findings = @()
-    if ($Lint) {
-        $findings = @(Get-PilotWorkbookLint -Sheets $sheets -MaskValues $MaskValues)
-        if ($findings.Count -gt 0) {
-            $lines.Add('')
-            $lines.Add('## Findings (' + $findings.Count + ' from deterministic checks; prioritise and explain rather than re-derive)')
-            foreach ($finding in ($findings | Select-Object -First $MaxFindings)) { $lines.Add('  ' + $finding.Text) }
-            if ($findings.Count -gt $MaxFindings) { $lines.Add('  ... ' + ($findings.Count - $MaxFindings) + ' more findings') }
+
+    # Fit the budget by trimming sheet detail, least useful first. Findings are never trimmed.
+    $level = 0
+    $text = ''
+    for ($level = 0; $level -le 5; $level++) {
+        $text = Format-PilotWorkbookDigestText -Head $head -FindingLines $findingLines -NameLines $nameLines -SheetParts $sheetParts -Level $level -MaxPatternsPerSheet $MaxPatternsPerSheet -MaxValidationsPerSheet $MaxValidationsPerSheet -MaxCharacters $MaxCharacters
+        if ($MaxCharacters -le 0 -or $text.Length -le $MaxCharacters) { break }
+    }
+    if ($level -gt 5) { $level = 5 }
+    return @{ Text = $text; SheetCount = $sheets.Count; FormulaCount = $totalFormulas; TableCount = $totalTables; DefinedNameCount = $definedNames.Count; Sheets = @($sheets | ForEach-Object { $_.Name }); Findings = $findings; FindingCount = $findings.Count; DetailLevel = $level }
+}
+
+function Format-PilotWorkbookDigestText {
+    <#
+    .SYNOPSIS
+        Assembles the digest text at one detail level. Level 0 is everything; each level above drops more sheet detail.
+    .DESCRIPTION
+        1 drops sample rows; 2 also caps formula patterns at 15, validations at 5 and notes at 2 per sheet; 3 keeps at
+        most 5 patterns and no notes or validations; 4 keeps sheet facts, tables and header rows; 5 keeps sheet facts only.
+        The heading lines and the Findings section are the same at every level.
+    #>
+    param($Head, $FindingLines, $NameLines, $SheetParts, [int]$Level, [int]$MaxPatternsPerSheet, [int]$MaxValidationsPerSheet, [int]$MaxCharacters)
+    $patternCap = @($MaxPatternsPerSheet, $MaxPatternsPerSheet, 15, 5, 0, 0)[$Level]
+    $validationCap = @($MaxValidationsPerSheet, $MaxValidationsPerSheet, 5, 0, 0, 0)[$Level]
+    $noteCap = @(5, 5, 2, 0, 0, 0)[$Level]
+    $nameCap = @(30, 30, 30, 10, 5, 0)[$Level]
+    $lines = [Collections.Generic.List[string]]::new()
+    foreach ($line in $Head) { $lines.Add($line) }
+    if ($Level -gt 0) {
+        $what = @('', 'sample rows omitted', 'sample rows omitted; at most 15 formula patterns, 5 validations and 2 notes per sheet', 'sample rows, notes and validations omitted; at most 5 formula patterns per sheet', 'only sheet facts, tables and header rows kept', 'only sheet facts kept')[$Level]
+        $lines.Add(('Detail trimmed to fit the {0:N0}-character budget: {1}. Findings are complete.' -f $MaxCharacters, $what))
+    }
+    foreach ($line in $FindingLines) { $lines.Add($line) }
+    if ($NameLines.Count -gt 0 -and $nameCap -gt 0) {
+        $lines.Add('')
+        $lines.Add('Defined names:')
+        foreach ($line in ($NameLines | Select-Object -First $nameCap)) { $lines.Add($line) }
+        if ($NameLines.Count -gt $nameCap) { $lines.Add('  ... ' + ($NameLines.Count - $nameCap) + ' more defined names') }
+    }
+    foreach ($part in $SheetParts) {
+        $lines.Add('')
+        $lines.Add($part.Heading)
+        $lines.Add($part.Facts)
+        if ($Level -ge 5) { continue }
+        foreach ($line in $part.Tables) { $lines.Add($line) }
+        if ($part.Header) { $lines.Add($part.Header) }
+        if ($Level -ge 4) { continue }
+        if ($part.Notes.Count -gt 0 -and $noteCap -gt 0) { $lines.Add('Notes:'); foreach ($line in ($part.Notes | Select-Object -First $noteCap)) { $lines.Add($line) } }
+        if ($part.PatternTotal -gt 0) {
+            $lines.Add('Formulas (' + $part.PatternTotal + ' distinct pattern' + $(if ($part.PatternTotal -ne 1) { 's' } else { '' }) + '):')
+            $shown = [Math]::Min($patternCap, $part.Patterns.Count)
+            foreach ($line in ($part.Patterns | Select-Object -First $shown)) { $lines.Add($line) }
+            if ($part.PatternTotal -gt $shown) { $lines.Add('  ... ' + ($part.PatternTotal - $shown) + ' more formula patterns') }
         }
+        if ($part.ValidationTotal -gt 0 -and $validationCap -gt 0) {
+            $lines.Add('Validations:')
+            $shown = [Math]::Min($validationCap, $part.Validations.Count)
+            foreach ($line in ($part.Validations | Select-Object -First $shown)) { $lines.Add($line) }
+            if ($part.ValidationTotal -gt $shown) { $lines.Add('  ... ' + ($part.ValidationTotal - $shown) + ' more validations') }
+        }
+        if ($Level -eq 0) { foreach ($line in $part.Samples) { $lines.Add($line) } }
     }
-    return @{ Text = ($lines -join "`n"); SheetCount = $sheets.Count; FormulaCount = $totalFormulas; TableCount = $totalTables; DefinedNameCount = $definedNames.Count; Sheets = @($sheets | ForEach-Object { $_.Name }); Findings = $findings; FindingCount = $findings.Count }
+    return ($lines -join "`n")
 }
 
 function Read-PilotWorkbookAttachment {
     param([Parameter(Mandatory)]$File, [int]$MaxBytes = 8388608, [int]$MaxCharacters = 20000)
     if ($File.Length -gt $MaxBytes) { throw ('The workbook is larger than {0} MB. Save a smaller copy to include its digest.' -f [int]($MaxBytes / 1048576)) }
-    $digest = Get-PilotWorkbookDigest -Path $File.FullName
+    $digest = Get-PilotWorkbookDigest -Path $File.FullName -MaxCharacters $MaxCharacters
     $text = $digest.Text
     $length = $text.Length
     if ($length -gt $MaxCharacters) { $text = $text.Substring(0, $MaxCharacters) }
-    return @{ Path = $File.FullName; Name = $File.Name; Text = $text; OriginalCharacters = $length; IncludedCharacters = $text.Length; Truncated = ($length -gt $MaxCharacters); Kind = 'Workbook'; SheetCount = $digest.SheetCount; FormulaCount = $digest.FormulaCount; FindingCount = $digest.FindingCount }
+    return @{ Path = $File.FullName; Name = $File.Name; Text = $text; OriginalCharacters = $length; IncludedCharacters = $text.Length; Truncated = ($length -gt $MaxCharacters); Kind = 'Workbook'; SheetCount = $digest.SheetCount; FormulaCount = $digest.FormulaCount; FindingCount = $digest.FindingCount; DetailLevel = $digest.DetailLevel }
 }

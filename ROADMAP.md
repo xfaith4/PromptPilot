@@ -78,10 +78,24 @@ An independent review received 2026-12-08 reached the same conclusion and is kep
 - [ ] Trusted publisher signing and distribution channel chosen before broad public distribution: obtain a code-signing certificate, add a signing stage to `.github/workflows/release.yml` using the existing `-CertificateThumbprint` path in `tools/Build-PortableExe.ps1`, and document the thumbprint and timestamp procedure.
 - [ ] Publish a stable release only after reviewing the evidence and remaining limitations; bump to 1.0.0, remove pre-release language that no longer applies, and add upgrade, uninstall and support policy text to the README and release instructions.
 
+## Workbook structure engine (planned)
+
+Review workbook logic locally, with figures never leaving the machine and findings that
+are reproducible. Owner first, then everyday Excel users. Evidence and sequence:
+[docs/EXCEL-SUPPORT.md](docs/EXCEL-SUPPORT.md#direction-the-structure-engine).
+
+- [x] Real-workbook trial on a private 11-sheet household budget (not committed): 45 s, 37,492-character digest, 45 findings with about 20 stacked-region false alarms. *(completed: 2026-12-09)*
+- [ ] Fast and complete: digest the trial workbook in under 5 seconds by replacing the script-block regex evaluators in `ConvertTo-PilotR1C1`; put Findings first and fit the digest to the excerpt budget by trimming sheet detail, never findings. Sanitized synthetic fixture reproducing the trial's shapes added to `tests/`. Code, fixture and tests done 2026-12-09 (fixture 21 s to 2.3 s); stays open until timed on the trial workbook.
+- [ ] Regions: split each sheet into blocks with their own header rows before linting; the fixture's stacked-region false alarms drop to zero while the positional-link and fixed-range findings remain.
+- [ ] Input, calculation and output map from formula text: sheet flow, circular references, unused inputs, and logic sized to a fixed number of items.
+- [ ] Logic compare between two versions of a workbook, reporting formula, range, link and error changes and ignoring value changes.
+- [ ] Strict privacy mode: text masked in sample and note rows, a hashed record of exactly what is sent, workbook text framed as untrusted data.
+- [ ] Engine as a PowerShell module with Markdown and JSON output and exit codes, verified under PowerShell 7 on a non-Windows platform; then a Claude Code skill over it.
+
 ## Later, when justified by user feedback
 
 More templates, collaboration, account roles and additional platforms.
 
 - [x] [non-blocker] Excel workbook reference files, step one: `.xlsx`/`.xlsm` attachments become a local structural digest (headers, note rows, R1C1 formula patterns with ranges, validations, tables, defined names, masked sample rows) sent as the text excerpt, built on System.IO.Compression with no external module. Design note: [docs/EXCEL-SUPPORT.md](docs/EXCEL-SUPPORT.md). *(completed: 2026-12-08)*
 - [x] [non-blocker] Excel workbook reference files, step two: deterministic lint pass over the digest (fixed-height ranges, positional links to another sheet, mixed formula columns, typed values among formulas, text in numeric columns, cached error values) appended as a Findings section, with Pester coverage over a synthetic workbook. *(completed: 2026-12-08)*
-- [ ] [non-blocker] Excel workbook reference files, step three: the apply-and-iterate loop on a copy of the workbook (machine-readable change list, local apply, re-digest and diff), as its own release.
+- [ ] [non-blocker] Excel workbook reference files, step three: the apply-and-iterate loop on a copy of the workbook (machine-readable change list, local apply, re-digest and diff), as its own release. Sequenced after the logic compare in the Workbook structure engine release.

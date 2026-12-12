@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Workbook digests are about ten times faster: the A1-to-R1C1 formula conversion is one
+  precompiled regex pass with no script-block evaluators, and cells are read inline. A
+  synthetic 11-sheet, 5,600-formula workbook went from 21 s to about 2.5 s (PowerShell 7
+  and 5.1). A range starting at its own cell (`A1:B2` in A1) now converts correctly.
+- The **Findings** section now comes first, and the digest fits the excerpt limit by
+  trimming sheet detail level by level (sample rows, then notes, validations and formula
+  patterns, then everything but sheet facts) with a note saying what was trimmed.
+  Findings are never trimmed.
+
 ## 1.0.0-rc.3
 
 - Excel workbooks (`.xlsx`, `.xlsm`) can be attached as reference files. The app reads

@@ -16,6 +16,11 @@ Describe 'A1 to R1C1 formula normalisation' {
         @{ Formula = 'IF(A1="A1","Q1 Data",0)'; Cell = 'B1'; Expected = 'IF(RC[-1]="A1","Q1 Data",0)' }
         @{ Formula = "'Q1 Data'!A1+Sheet2!`$B`$2"; Cell = 'A2'; Expected = "'Q1 Data'!R[-1]C+Sheet2!R2C2" }
         @{ Formula = 'tblAccounts[Balance]*Rate2'; Cell = 'A1'; Expected = 'tblAccounts[Balance]*Rate2' }
+        @{ Formula = 'IF(A1="say ""A1"" ok",B2,C3)'; Cell = 'B2'; Expected = 'IF(R[-1]C[-1]="say ""A1"" ok",RC,R[1]C[1])' }
+        @{ Formula = 'SUM($A:$C)+COUNT($2:$9)'; Cell = 'D5'; Expected = 'SUM(C1:C3)+COUNT(R2:R9)' }
+        # A range starting at its own cell: the earlier three-pass version re-read the converted "RC:R" as a column range.
+        @{ Formula = 'SUM(A1:B2)'; Cell = 'A1'; Expected = 'SUM(RC:R[1]C[1])' }
+        @{ Formula = '_xlfn.XLOOKUP(A2,Data!A:A,Data!B:B)'; Cell = 'C2'; Expected = '_xlfn.XLOOKUP(RC[-2],Data!C[-2]:C[-2],Data!C[-1]:C[-1])' }
     ) {
         $address = ConvertTo-PilotCellAddress $Cell
         ConvertTo-PilotR1C1 $Formula $address.Row $address.Column | Should -Be $Expected
@@ -140,11 +145,12 @@ Describe 'Workbook lint findings' {
         $errors[0].Text | Should -Be '[errors] Budget!D6: column "Variance" holds 1 error value (#DIV/0!); a formula is broken or divides by an empty cell.'
         $script:LintDigest.Text | Should -Not -Match '1250|350|420|\b130\b'
     }
-    It 'places the Findings section last and honours -Lint and -MaxFindings' {
+    It 'places the Findings section before the sheets and honours -Lint and -MaxFindings' {
         $header = [Array]::IndexOf($script:LintLines, '## Findings (7 from deterministic checks; prioritise and explain rather than re-derive)')
         $header | Should -BeGreaterThan 0
-        $lastSheet = [Array]::FindLastIndex($script:LintLines, [Predicate[string]] { param($line) $line -like '## Sheet*' })
-        $header | Should -BeGreaterThan $lastSheet
+        $firstSheet = [Array]::FindIndex($script:LintLines, [Predicate[string]] { param($line) $line -like '## Sheet*' })
+        $header | Should -BeLessThan $firstSheet
+        [Array]::IndexOf($script:LintLines, 'Defined names:') | Should -BeGreaterThan $header
         $quiet = Get-PilotWorkbookDigest -Path $script:LintPath -Lint $false
         $quiet.FindingCount | Should -Be 0
         $quiet.Text | Should -Not -Match 'Findings'
@@ -167,5 +173,68 @@ Describe 'Workbook lint findings' {
             $budget.Rows[6][4].Pattern | Should -Be '=SUM(R[-4]C:R[-1]C)/0'
         }
         finally { $archive.Dispose() }
+    }
+}
+
+Describe 'Workbook digest on the trial-shaped fixture' {
+    # Sanitized synthetic stand-in for the 2026-12-09 real-workbook trial (see New-PilotTrialShapeWorkbook).
+    BeforeAll {
+        $script:TrialPath = New-PilotTrialShapeWorkbook (Join-Path $TestDrive 'trial-shape.xlsx')
+        $timer = [Diagnostics.Stopwatch]::StartNew()
+        $script:TrialDigest = Get-PilotWorkbookDigest -Path $script:TrialPath
+        $script:TrialSeconds = $timer.Elapsed.TotalSeconds
+        $script:TrialLines = $script:TrialDigest.Text -split "`n"
+    }
+    It 'digests eleven sheets and about five thousand per-cell formulas within the time budget' {
+        $script:TrialDigest.SheetCount | Should -Be 11
+        $script:TrialDigest.FormulaCount | Should -BeGreaterThan 5000
+        # 21 s before the R1C1 rewrite, about 2.5 s after on a developer machine; the ceiling leaves room for CI runners.
+        $script:TrialSeconds | Should -BeLessThan 12
+    }
+    It 'keeps the R1C1 conversion free of script-block evaluators' {
+        $source = (Get-Command ConvertTo-PilotR1C1).ScriptBlock.ToString()
+        $source | Should -Not -Match 'MatchEvaluator'
+        $source | Should -Not -Match '&\s*\$'
+    }
+    It 'reports the hand-wired offsets and the three-row logic as real findings' {
+        $links = @($script:TrialDigest.Findings | Where-Object { $_.Rule -eq 'positional-link' -and $_.Sheet -eq 'Your Plan Forward' })
+        @($links | ForEach-Object { $_.Range }) | Should -Be @('B4:B5', 'B6:B7', 'B8:B9', 'B10:B11')
+        $links[1].Message | Should -Match "='Data Needed'!R\[6\]C;"
+        $rank = @($script:TrialDigest.Findings | Where-Object { $_.Rule -eq 'fixed-rows' -and $_.Sheet -eq 'Debt Plan' })
+        $rank.Count | Should -Be 1
+        $rank[0].Message | Should -Match 'rows 2-4.*RANK'
+        @($script:TrialDigest.Findings | Where-Object { $_.Rule -eq 'fixed-rows' -and $_.Sheet -eq 'Monthly Summary' }).Count | Should -Be 3
+    }
+    It 'tracks the stacked-region false alarms the regions step must remove' {
+        # Baseline before region splitting: column-wise lint reads the second and third blocks of these two sheets as
+        # one region. Roadmap "Regions" drives this count to zero; update it there, not here.
+        $falseAlarms = @($script:TrialDigest.Findings | Where-Object { $_.Sheet -in @('Debt Plan', 'Balance Transfer') -and $_.Rule -in @('typed-over-formulas', 'text-in-numbers', 'mixed-formulas') })
+        $falseAlarms.Count | Should -Be 8
+    }
+    It 'fits a tight budget by trimming sheet detail, never findings' {
+        $full = $script:TrialDigest.Text.Length
+        $budget = 8000
+        $full | Should -BeGreaterThan $budget
+        $fitted = Get-PilotWorkbookDigest -Path $script:TrialPath -MaxCharacters $budget
+        $fitted.Text.Length | Should -BeLessOrEqual $budget
+        $fitted.DetailLevel | Should -BeGreaterThan 0
+        $fitted.FindingCount | Should -Be $script:TrialDigest.FindingCount
+        $lines = $fitted.Text -split "`n"
+        foreach ($finding in $fitted.Findings) { $lines | Should -Contain ('  ' + $finding.Text) }
+        $lines[2] | Should -Match '^Detail trimmed to fit the 8,000-character budget: .+\. Findings are complete\.$'
+        @($lines | Where-Object { $_ -like '## Sheet*' }).Count | Should -Be 11
+        $script:TrialDigest.DetailLevel | Should -Be 0
+        $script:TrialLines | Should -Not -Contain 'Detail trimmed'
+    }
+    It 'passes the excerpt limit through Read-PilotAttachment and keeps findings when the floor is over budget' {
+        $attachment = Read-PilotAttachment $script:TrialPath -MaxCharacters 8000
+        $attachment.Truncated | Should -BeFalse
+        $attachment.IncludedCharacters | Should -BeLessOrEqual 8000
+        $attachment.DetailLevel | Should -BeGreaterThan 0
+        # Below the smallest level (findings plus one fact line per sheet) the hard cut drops sheet facts from the end.
+        $tight = Read-PilotAttachment $script:TrialPath -MaxCharacters 6000
+        $tight.Truncated | Should -BeTrue
+        $tight.DetailLevel | Should -Be 5
+        foreach ($finding in $script:TrialDigest.Findings) { $tight.Text | Should -BeLike ('*' + [Management.Automation.WildcardPattern]::Escape($finding.Text) + '*') }
     }
 }
