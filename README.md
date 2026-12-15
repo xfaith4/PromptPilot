@@ -5,6 +5,7 @@ app with hard cost guardrails for OpenAI, Anthropic and GitHub Models.
 
 [![Windows product checks](https://github.com/xfaith4/PromptPilot/actions/workflows/windows.yml/badge.svg)](https://github.com/xfaith4/PromptPilot/actions/workflows/windows.yml)
 [![Latest release](https://img.shields.io/github/v/release/xfaith4/PromptPilot?include_prereleases&label=release)](https://github.com/xfaith4/PromptPilot/releases)
+[![Downloads](https://img.shields.io/github/downloads/xfaith4/PromptPilot/total?label=downloads)](https://github.com/xfaith4/PromptPilot/releases)
 [![License: MIT](https://img.shields.io/github/license/xfaith4/PromptPilot)](LICENSE)
 ![Platform: Windows 10/11](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D6)
 ![PowerShell 5.1 or 7](https://img.shields.io/badge/PowerShell-5.1%20%7C%207-5391FE)
